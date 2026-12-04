@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5f0cb2451f24071abbfd5f42d96d9210605966b0 Maintainer: mch Status: ready -->
+<!-- EN-Revision: 42b47025176b4d1d6ac6b6ba8d46b317b8206baa Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <chapter xml:id="configuration" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xi="http://www.w3.org/2001/XInclude">
  <title>Конфигурация времени выполнения</title>
@@ -8,192 +8,258 @@
   <title>Файл конфигурации</title>
 
   <simpara>
-   Файл конфигурации (&php.ini;)
-   считывается при запуске PHP. Для версий серверных модулей PHP
-   это происходит только один раз при запуске веб-сервера. Для
-   <acronym>CGI</acronym>- и <acronym>CLI</acronym>-версии PHP —
+   Главный конфигурационный файл &php.ini;
+   считывается при запуске PHP. Для версий PHP в виде серверных модулей
+   файл считывается только один раз при запуске веб-сервера.
+   Для <acronym>CGI</acronym>- и <acronym>CLI</acronym>-версии PHP —
    при каждом вызове.
   </simpara>
   <para>
-   PHP ищёт файл &php.ini; в следующих местах (по порядку поиска):
-   <itemizedlist>
+   PHP определяет расположение главного файла конфигурации в следующем порядке:
+   <orderedlist>
     <listitem>
      <simpara>
-      По расположению конкретного SAPI-модуля (директива <literal>PHPIniDir</literal>
-      в веб-сервере Apache 2, параметр командной строки <literal>-c</literal> в CGI- и CLI-интерфейсе)
+      Получает путь к файлу &php.ini; или каталогу с файлом конфигурации через активный SAPI,
+      если конкретный путь определили, например, в директиве <literal>PHPIniDir</literal>
+      веб-сервера Apache 2 или в параметре командной строки <literal>-c</literal> при работе через CGI- и CLI-интерфейс.
      </simpara>
     </listitem>
     <listitem>
      <simpara>
-      Переменная окружения <varname>PHPRC</varname>.
+      Иначе PHP строит путь поиска на основе следующих расположений:
      </simpara>
+     <itemizedlist>
+      <listitem>
+       <simpara>
+        Переменная окружения <varname>PHPRC</varname>.
+       </simpara>
+      </listitem>
+      <listitem>
+       <simpara>
+        В Windows — путь в параметре реестра
+        <literal>IniFilePath</literal>.
+       </simpara>
+      </listitem>
+      <listitem>
+       <simpara>
+        Текущий рабочий каталог, если только PHP не работает через <acronym>CLI</acronym>
+        или другие SAPI, в которых отключают поиск в текущем рабочем каталоге.
+       </simpara>
+       <note>
+        <simpara>
+         Веб-сервер Apache при запуске устанавливает рабочим корневой каталог файловой системы,
+         поэтому PHP попытается прочитать файл &php.ini; из корня.
+        </simpara>
+       </note>
+      </listitem>
+      <listitem>
+       <simpara>
+        Каталог исполняемого файла PHP или активного SAPI-модуля.
+       </simpara>
+      </listitem>
+      <listitem>
+       <simpara>
+        Каталог, который на этапе компиляции указали в параметре
+        <literal>--with-config-file-path</literal>,
+        или каталог установки Windows: <filename class="directory">C:\windows</filename>
+        или <filename class="directory">C:\winnt</filename>.
+       </simpara>
+      </listitem>
+     </itemizedlist>
     </listitem>
     <listitem>
      <simpara>
-      Расположение файла <literal>php.ini</literal> зависит от версии PHP.
-      Корень ключей реестра ОС зависит от разрядности ОС и PHP. При установке 32-разрядного PHP
-      на 32-разрядной ОС Windows или 64-разрядного PHP на 64-разрядной Windows
-      PHP исследует раздел реестра <literal>[(HKEY_LOCAL_MACHINE\SOFTWARE\PHP]</literal>,
-      при установке 32-разрядного PHP на 64-разрядной Windows —
-      раздел <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP]</literal>.
-      PHP проверяет следующие разделы реестра по порядку для установок
-      с одинаковой разрядностью:
-      <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x.y.z]</literal>,
-      <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x.y]</literal>
-      и <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x]</literal>,
-      где x, y и z подразумевают мажорную, минорную и точечную версии выпусков PHP.
-      Для 32-разрядного PHP на 64-разрядной ОС Windows ключи реестра будут другими:
-      <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6421Node\PHP\x.y.z]</literal>,
-      <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6421Node\PHP\x.y]</literal>
-      и <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6421Node\PHP\x]</literal>.
-      PHP будет использовать первый найденный ключ как расположение файла
-      <literal>php.ini</literal>, если ключи содержат
-      значение <literal>IniFilePath</literal> (только для ОС Windows).
+      Затем PHP сканирует построенный путь в поисках файла <filename>php-SAPI.ini</filename>,
+      а если не находит, — файла &php.ini;. Название текущего SAPI
+      возвращает функция <function>php_sapi_name</function>.
      </simpara>
     </listitem>
-    <listitem>
-     <simpara>
-      Разделы <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP]</literal>
-      или <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP]</literal>, значение
-      <literal>IniFilePath</literal> (только для Windows).
-     </simpara>
-    </listitem>
-    <listitem>
-     <simpara>
-      Текущая рабочая директория (исключая CLI-интерфейс).
-     </simpara>
-    </listitem>
-    <listitem>
-     <simpara>
-      Директория веб-сервера (для SAPI-модулей) или директория PHP
-      (иначе в Windows).
-     </simpara>
-    </listitem>
-    <listitem>
-     <simpara>
-      Директория ОС Windows (<filename class="directory">C:\windows</filename>
-      или <filename class="directory">C:\winnt</filename>) (для Windows)
-      или опция времени компиляции <literal>--with-config-file-path</literal>.
-     </simpara>
-    </listitem>
-   </itemizedlist>
+   </orderedlist>
   </para>
-  <para>
-   Вместо файла &php.ini; PHP будет работать с файлом
-   <filename>php-SAPI.ini</filename>, где SAPI — текущий интерфейс,
-   например <filename>php-cli.ini</filename> или <filename>php-apache.ini</filename>,
-   если файл SAPI-интерфейса существует.
-   Название SAPI-интерфейса между веб-сервером и PHP
-   узнают через функцию <function>php_sapi_name</function>.
-  </para>
-  <note>
-   <para>
-    Веб-сервер Apache изменяет текущую директорию на корневую при запуске,
-    в результате чего PHP считывает файл &php.ini; из корневой файловой системы, если файл существует.
-   </para>
-  </note>
   <simpara>
-   В значениях конфигурации в файле &php.ini; разрешается ссылаться на значения переменных окружения,
-   как показывает следующий пример. Начиная PHP 8.3.0 доступно определение резервных значений,
-   которые директивы принимают, если сослались на неопределённую
-   переменную.
+   После обработки главного файла конфигурации PHP ищет дополнительные
+   <literal>.ini</literal>-файлы — сканирует каталоги, которые указали
+   в переменной окружения <varname>PHP_INI_SCAN_DIR</varname>,
+   а если переменную не установили, — каталоги, которые указали при компиляции в параметре
+   <option role="configure">--with-config-file-scan-dir</option>.
   </simpara>
-  <example>
-   <title>Переменные окружения в файле &php.ini;</title>
+  <sect2 xml:id="configuration.file.windows">
+   <title>Расположение реестра Windows</title>
+
+   <simpara>
+    В Windows PHP получает расположение главного файла конфигурации
+    из параметра реестра <literal>IniFilePath</literal>.
+   </simpara>
+
+   <simpara>
+    Ядро PHP проверяет конкретные разделы реестра ОС на основе версии и разрядности PHP-сборки,
+    а также на 32- или 64-разрядную Windows установили PHP.
+   </simpara>
+
+   <para>
+    При совпадении разрядности сборки и Windows ядро последовательно проверяет следующие разделы реестра:
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x.y.z]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x.y]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP\x]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\PHP]</literal>
+      </simpara>
+     </listitem>
+    </itemizedlist>
+   </para>
+   <simpara>
+    В разделах заполнители <literal>x</literal>, <literal>y</literal>
+    и <literal>z</literal> обозначают мажорную, минорную
+    и точечную версии PHP-выпуска. PHP остановит обход остальных разделов реестра и добавит значение
+    в общий список путей поиска, если встретит в разделе непустой параметр <literal>IniFilePath</literal>.
+   </simpara>
+   <para>
+    При установке 32-разрядной сборки PHP на 64-разрядную ОС последовательно проверяются
+    следующие разделы реестра:
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP\x.y.z]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP\x.y]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP\x]</literal>
+      </simpara>
+     </listitem>
+     <listitem>
+      <simpara>
+       <literal>[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\PHP]</literal>
+      </simpara>
+     </listitem>
+    </itemizedlist>
+   </para>
+   <simpara>
+    Параметр <literal>IniFilePath</literal> PHP обрабатывает аналогично.
+   </simpara>
+  </sect2>
+  <sect2 xml:id="configuration.file.syntax">
+   <title>Синтаксис файла конфигурации</title>
+   <simpara>
+    В значениях конфигурации в файле &php.ini; разрешается ссылаться на значения переменных окружения,
+    как показывает следующий пример. Начиная с PHP 8.3.0 добавили поддержку резервного значения,
+    которое присваивается директиве при ссылке на неопределённую переменную.
+   </simpara>
+   <example>
+    <title>Переменные окружения в файле &php.ini;</title>
     <programlisting role="ini">
 <![CDATA[
-; Переменную PHP_MEMORY_LIMIT получили из окружения
+; Значение переменной PHP_MEMORY_LIMIT берётся из окружения
 memory_limit = ${PHP_MEMORY_LIMIT}
-; Резервное значение директивы будет равняться 30, если переменную окружения PHP_MAX_EXECUTION_TIME не определили
+; Директива получит резервное значение 30, если переменную окружения PHP_MAX_EXECUTION_TIME не определили
 max_execution_time = ${PHP_MAX_EXECUTION_TIME:-30}
 ]]>
-   </programlisting>
-  </example>
-  <para>
-   Директивы файла &php.ini;, которые обрабатываются модулями, описывают
-   страницы модулей. Список директив ядра приводит
-   приложение «<link linkend="ini">Директивы php.ini</link>».
-   Не каждая PHP-директива задокументирована в руководстве:
-   полный список доступных в установленной версии PHP директив
-   изложили в подробных комментариях файла &php.ini;.
-   <link xlink:href="&url.php.git.phpini;">Последнюю версию &php.ini;</link>
-   содержит Git-репозиторий.
-  </para>
-  <para>
+    </programlisting>
+   </example>
+   <simpara>
+    Директивы файла &php.ini;, которые обрабатываются модулями,
+    описывают страницы модулей. Список директив ядра приводит
+    приложение «<link linkend="ini">Директивы php.ini</link>».
+    Не каждая PHP-директива задокументирована в руководстве:
+    полный список доступных в установленной версии PHP директив
+    изложили в подробных комментариях файла &php.ini;.
+    <link xlink:href="&url.php.git.phpini;">Последнюю версию &php.ini;</link>
+    содержит Git-репозиторий.
+   </simpara>
    <example>
-    <title>Пример &php.ini;</title>
+    <title>Пример настроек в файле &php.ini;</title>
     <programlisting role="ini">
 <![CDATA[
-; любой текст в строке после точки с запятой (;) без кавычек игнорируется
-[php] ; маркеры разделов (текст в квадратных скобках) также игнорируется
-; Могут быть установлены следующие логические значения:
+; Текст в строке после незакавыченной точки с запятой (;) игнорируется
+[php] ; Маркеры разделов — текст в квадратных скобках — тоже игнорируются
+; Поддерживается установка следующих логических значений:
 ;    true, on, yes
 ; или false, off, no, none
 register_globals = off
 track_errors = yes
 
-; вы можете заключать строки в двойные кавычки
+; Строки разрешается обрамлять двойными кавычками
 include_path = ".:/usr/local/lib/php"
 
-; обратный слеш обрабатывается так же, как любые другие символы
+; Обратный слеш обрабатывается аналогично остальным символам
 include_path = ".;c:\php\lib"
 ]]>
     </programlisting>
-    <!-- TODO: добавить больше информации о значениях и выражениях -->
+   <!-- TODO: add more details about values and expressions -->
    </example>
-  </para>
-  <para>
-   Возможно обращаться к существующим ini-переменным из
-   ini-файлов. Пример: <literal>open_basedir = ${open_basedir}
-   ":/new/dir"</literal>.
-  </para>
+   </para>
+   <simpara>
+    Файлы <literal>.ini</literal> поддерживают ссылки на директивы,
+    которые PHP уже обработал в других файлах конфигурации или которые определили на предыдущих строках текущего файла:
+    <literal>open_basedir = ${open_basedir} ":/new/dir"</literal>.
+   </simpara>
+  </sect2>
   <sect2 xml:id="configuration.file.scan">
-   <title>Сканирование директорий</title>
+   <title>Сканирование каталогов</title>
 
    <para>
-    Существует возможность сконфигурировать PHP для сканирования директорий
-    в поисках .ini-файлов после считывания &php.ini;. Это можно сделать
-    на моменте компиляции, указав опцию <option role="configure">--with-config-file-scan-dir</option>.
-    Сканирование директорий может быть переопределено
-    во время исполнения установкой переменной среды <varname>PHP_INI_SCAN_DIR</varname>.
+    PHP поддерживает настройку, с которой сканирование каталога
+    в поисках .ini-файлов продолжится после считывания файла &php.ini;.
+    Для этого на этапе компиляции указывают параметр <option role="configure">--with-config-file-scan-dir</option>.
+    Установка переменной окружения <varname>PHP_INI_SCAN_DIR</varname> перед запуском PHP
+    переопределяет каталог сканирования.
    </para>
 
    <para>
-    Можно сканировать несколько директорий, разделяя их разделителем,
-    используемом в вашей операционной системе (<literal>;</literal> в Windows, NetWare
-    и RISC OS; <literal>:</literal> на всех остальных платформах; в PHP есть
-    константа <constant>PATH_SEPARATOR</constant>, которую можно использовать)
-    Если <varname>PHP_INI_SCAN_DIR</varname> пуста, то PHP также будет
-    сканировать директорию, заданную на этапе компиляции с помощью
-    <option role="configure">--with-config-file-scan-dir</option>.
+    При определении списка каталогов сканирования
+    пути указывают через принятый на платформе разделитель: в Windows, NetWare
+    и RISC OS — <literal>;</literal>, а на остальных платформах — <literal>:</literal>;
+    разделитель путей текущей платформы хранит константа <constant>PATH_SEPARATOR</constant>.
+    PHP также сканирует каталог, который указали на этапе компиляции
+    в параметре <option role="configure">--with-config-file-scan-dir</option>,
+    если переменная окружения <varname>PHP_INI_SCAN_DIR</varname> содержит пустой путь каталога.
    </para>
 
    <para>
-    В каждой директории PHP сканирует все файлы заканчивающиеся на <literal>.ini</literal>
-    в алфавитном порядке. Список всех загруженных файлов в том порядке,
-    в котором они были загружены, доступен с помощью функции
-    <function>php_ini_scanned_files</function>, либо при запуске PHP с опцией <option>--ini</option>.
+    PHP сканирует каждый каталог, находит файлы с расширением <literal>.ini</literal> и загружает их в алфавитном порядке.
+    Список файлов с сохранением порядка загрузки
+    возвращает функция <function>php_ini_scanned_files</function>
+    или команда <command>php</command> с параметром <option>--ini</option>.
    </para>
 
    <informalexample>
     <screen>
 <![CDATA[
-Допустим, что PHP сконфигурирован с --with-config-file-scan-dir=/etc/php.d,
-и разделитель путей :...
+Допустим, PHP сконфигурирован с параметром --with-config-file-scan-dir=/etc/php.d,
+а платформа разделяет пути символом ":", тогда…
 
 $ php
-  PHP загрузит все файлы /etc/php.d/*.ini как конфигурационные.
+  PHP загрузит конфигурационные файлы по шаблону /etc/php.d/*.ini
 
 $ PHP_INI_SCAN_DIR=/usr/local/etc/php.d php
-  PHP загрузит все файлы /usr/local/etc/php.d/*.ini как конфигурационные.
+  PHP загрузит файлы по шаблону /etc/php.d/*.ini
 
 $ PHP_INI_SCAN_DIR=:/usr/local/etc/php.d php
-  PHP загрузит все файлы /etc/php.d/*.ini, а потом
-  /usr/local/etc/php.d/*.ini как конфигурационные.
+  PHP сначала загрузит файлы по шаблону /etc/php.d/*.ini,
+  а затем по шаблону /usr/local/etc/php.d/*.ini
 
 $ PHP_INI_SCAN_DIR=/usr/local/etc/php.d: php
-  PHP загрузит все файлы /usr/local/etc/php.d/*.ini, а потом
-  /etc/php.d/*.ini как конфигурационные.
+  PHP сначала загрузит файлы по шаблону /etc/php.d/*.ini,
+  а затем по шаблону /etc/php.d/*.ini
 ]]>
     </screen>
    </informalexample>
@@ -204,19 +270,19 @@ $ PHP_INI_SCAN_DIR=/usr/local/etc/php.d: php
   <title>Файлы .user.ini</title>
 
   <simpara>
-   Включена поддержка INI-файлов в стиле .htaccess на
-   уровне каталога. Эти файлы обрабатываются <emphasis>только</emphasis> CGI/FastCGI SAPI.
-   Эта функция делает ненужным модуль PECL htscanner.
-   Если PHP работает как модуль Apache, то для достижения того же эффекта,
-   работают с файлами &htaccess;.
+   PHP поддерживает локальные INI-файлы на уровне каталогов в стиле файлов <literal>.htaccess</literal>.
+   Такие файлы обрабатываются <emphasis>только</emphasis> CGI/FastCGI SAPI.
+   Локальная конфигурация делает ненужным PECL-модуль htscanner.
+   При работе PHP в качестве модуля Apache локальные конфигурации
+   определяют в файлах &htaccess;.
   </simpara>
 
   <simpara>
-   В дополнение к основному файлу &php.ini; PHP ищет INI-файлы в каждой
-   директории, начиная с директории запрошенного PHP-файла и продолжает
-   поиск до корневой директории (установленной в
-   элементе <varname>$_SERVER['DOCUMENT_ROOT']</varname>). Если PHP-файл лежит
-   вне корневой директории, то сканируется только его директория.
+   В дополнение к главному файлу &php.ini; PHP сканирует в поисках INI-файлов
+   каждый каталог, начиная с каталога запрошенного PHP-файла
+   и продолжая поиск до корневой директории, которая хранится
+   в элементе <varname>$_SERVER['DOCUMENT_ROOT']</varname>. При расположении PHP-файла
+   за пределами корневого каталога сканируется только каталог файла.
   </simpara>
   <simpara>
    Только INI-настройки
@@ -232,15 +298,15 @@ $ PHP_INI_SCAN_DIR=/usr/local/etc/php.d: php
   </simpara>
 
   <simpara>
-   Директива <link linkend="ini.user-ini.filename">user_ini.filename</link> устанавливает имя файла,
-   по которому PHP производит поиск в каждой директории; если установили пустую строку, PHP не производит поиск.
+   Директива <link linkend="ini.user-ini.filename">user_ini.filename</link> устанавливает название файла,
+   который PHP ищет в каждом каталоге; при установке пустой строки PHP не выполняет поиск.
    Значение по умолчанию — <literal>.user.ini</literal>.
   </simpara>
 
   <simpara>
-   Директива <link linkend="ini.user-ini.cache-ttl">user_ini.cache_ttl</link> устанавливает,
-   насколько часто пользовательские INI-файлы будут обновляться. По умолчанию период обновления
-   составляет 300 секунд (5 минут).
+   Директива <link linkend="ini.user-ini.cache-ttl">user_ini.cache_ttl</link> определяет
+   частоту считывания пользовательских INI-файлов. По умолчанию период обновления
+   составляет 300 секунд, или 5 минут.
   </simpara>
  </sect1>
 
@@ -251,17 +317,17 @@ $ PHP_INI_SCAN_DIR=/usr/local/etc/php.d: php
    Режимы определяют, когда и где разрешается или не разрешается устанавливать
    PHP-директиву, и у каждой директивы руководства свой режим.
    Например, одни настройки разрешается устанавливать в PHP-скрипте
-   функцией <function>ini_set</function>, тогда как другим нужен файл
+   функцией <function>ini_set</function>, тогда как другим требуется файл
    &php.ini; или &httpd.conf;.
   </para>
 
   <para>
-   Приведём пример. Директива
-   <link linkend="ini.output-buffering">output_buffering</link> соответствует
-   режиму <constant>INI_PERDIR</constant>, поэтому её нельзя устанавливать
-   функцией <function>ini_set</function>, а директива
-   <link linkend="ini.display-errors">display_errors</link> соответствует
-   режиму <constant>INI_ALL</constant>, поэтому настройку разрешается устанавливать где угодно,
+   Приведём пример. Директива <link linkend="ini.output-buffering">output_buffering</link>
+   соответствует режиму <constant>INI_PERDIR</constant>,
+   поэтому её нельзя устанавливать функцией <function>ini_set</function>,
+   а директива <link linkend="ini.display-errors">display_errors</link>
+   соответствует режиму <constant>INI_ALL</constant>,
+   поэтому настройку разрешается устанавливать в произвольном месте,
    включая функцию <function>ini_set</function>.
   </para>
 
@@ -283,8 +349,8 @@ but needs all top-level xml:id's removed (see XInclude 1.1 set-xml-id).
      </term>
      <listitem>
       <simpara>
-       Запись разрешается устанавливать в пользовательских скриптах (например, функцией
-       <function xmlns="http://docbook.org/ns/docbook">ini_set</function>)
+       Запись разрешается устанавливать в пользовательских скриптах, например функцией
+       <function xmlns="http://docbook.org/ns/docbook">ini_set</function>,
        или в <link xmlns="http://docbook.org/ns/docbook" linkend="configuration.changes.windows">реестре Windows</link>.
        Запись разрешается устанавливать в файле &user-ini;.
       </simpara>
@@ -441,13 +507,13 @@ but needs all top-level xml:id's removed (see XInclude 1.1 set-xml-id).
    </para>
    <caution>
     <para>
-     PHP-константы недоступны вне PHP. Например, в
-     &httpd.conf; вы не можете использовать константы PHP
-     такие как <constant>E_ALL</constant> или <constant>E_NOTICE</constant>,
+     PHP-константы недоступны вне PHP. Например,
+     в файле &httpd.conf; нельзя указывать константы PHP
+     наподобие <constant>E_ALL</constant> или <constant>E_NOTICE</constant>,
      чтобы установить директиву <link linkend="ini.error-reporting">error_reporting</link>,
-     так как они не будут иметь значения и будут приравниваться к <emphasis>0</emphasis>.
-     Используйте вместо этого соответствующие значения типа bitmask (битовая маска).
-     Эти константы могут быть использованы в &php.ini;
+     поскольку веб-сервер приведёт названия констант к <emphasis>0</emphasis>.
+     Вместо PHP-констант в конфигурацию веб-сервера записывают числовые значения битовой маски.
+     PHP распознаёт константы только внутри файлов &php.ini;.
     </para>
    </caution>
   </sect2>
@@ -455,38 +521,37 @@ but needs all top-level xml:id's removed (see XInclude 1.1 set-xml-id).
   <sect2 xml:id="configuration.changes.windows">
    <title>Изменение конфигурации PHP через реестр Windows</title>
    <simpara>
-    При использовании PHP в Windows значения конфигурации могут быть
-    изменены на уровне директории посредством реестра Windows.
-    Значения конфигурации хранятся в ключе реестра
+    При работе PHP в Windows поддерживается изменение значений конфигурации
+    на уровне каталога посредством реестра Windows.
+    Значения конфигурации хранятся в разделе реестра
     <literal>HKLM\SOFTWARE\PHP\Per Directory Values</literal>,
-    в подключах, включающих полный путь. Например, значения конфигурации для директории
-    <literal>c:\inetpub\wwwroot</literal> могут храниться в ключе
+    в подразделах, которые включают полный путь. Например, значения конфигурации для каталога
+    <literal>c:\inetpub\wwwroot</literal> хранятся в разделе
     <literal>HKLM\SOFTWARE\PHP\Per Directory Values\c\inetpub\wwwroot</literal>.
-    Настройки для директории будут действительны для любых скриптов, запущенных из
-    этой директории или её поддиректории. Значения ключа должны иметь название
+    Настройки каталога действуют для скриптов, которые запустили
+    из самого каталога или подкаталога. Значения раздела должны содержать название
     конфигурационной директивы PHP и строковое значение.
     PHP-константы в значениях игнорируются.
-    Однако только значения конфигурации, изменяемые в
-    <constant>INI_USER</constant> могут быть установлены таким образом,
-    значения же <constant>INI_PERDIR</constant> не могут,
-    потому что эти значения конфигурации перечитываются для каждого запроса.
+    Однако таким способом разрешается устанавливать только значения конфигурации
+    с режимом <constant>INI_USER</constant>,
+    значения же директив с режимом <constant>INI_PERDIR</constant> — нельзя,
+    поскольку такие значения конфигурации перечитываются для каждого запроса.
    </simpara>
   </sect2>
 
   <sect2 xml:id="configuration.changes.other">
    <title>Другие интерфейсы в PHP</title>
    <para>
-    Независимо от того, как вы запускаете PHP, вы можете изменять некоторые значения
-    во время выполнения ваших скриптов c помощью <function>ini_set</function>. Для более
-    детальной информации смотрите документацию на странице функции <function>ini_set</function>.
+    Независимо от способа запуска PHP отдельные значения разрешается изменять
+    функцией <function>ini_set</function> во время выполнения скриптов.
+    Подробнее об изменении значений директив рассказыает описание функции <function>ini_set</function>.
    </para>
    <para>
-    Если вам интересен полный список конфигурационных настроек
-    вашей системы с текущими значениями, то вы можете запустить функцию
-    <function>phpinfo</function> и просмотреть результирующую
-    страницу. Вы также можете получить доступ к значениям индивидуально сконфигурированных
-    директив в процессе выполнения, используя <function>ini_get</function> или
-    <function>get_cfg_var</function>.
+    Полный список конфигурационных настроек
+    системы с текущими значениями выводит функция
+    <function>phpinfo</function>. Доступ к значениям отдельных
+    директив в процессе выполнения даёт функция <function>ini_get</function>
+    или <function>get_cfg_var</function>.
    </para>
   </sect2>
  </sect1>
