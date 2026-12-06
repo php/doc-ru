@@ -1,0 +1,597 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: d4ec626e80bf919b8b8e862bdd6cc698c6c983a1 Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<sect1 xml:id="migration86.other-changes">
+ <title>Другие изменения</title>
+
+ <sect2 xml:id="migration86.other-changes.core">
+  <title>Изменения в ядре</title>
+
+  <sect3 xml:id="migration86.other-changes.core.core">
+   <title>Ядро PHP</title>
+
+   <simpara>
+    При критической нехватке памяти — состоянии <acronym>OOM</acronym> —
+    PHP теперь внутренне вместо функции <literal>exit(1)</literal> вызывает функцию <literal>abort()</literal>,
+    меняя код завершения на 134 и создавая дамп памяти, если разрешила конфигурация системы.
+   </simpara>
+
+   <simpara>
+    Константа <constant>PHP_OS_FAMILY</constant> принимает значение
+    <literal>AIX</literal> при запуске в операционных системах AIX или IBM i через среду PASE.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+ <sect2 xml:id="migration86.other-changes.sapi">
+  <title>Изменения в модулях SAPI</title>
+
+  <sect3 xml:id="migration86.other-changes.sapi.cli">
+   <title>CLI</title>
+
+   <simpara>
+    <link linkend="features.commandline.webserver">Встроенный веб-сервер</link>
+    теперь принимает запросы <acronym>HTTP</acronym>-методом
+    <literal>QUERY</literal>
+    вместо возврата кода ответа <literal>501 Not Implemented</literal>.
+   </simpara>
+
+   <simpara>
+    <link linkend="features.commandline.webserver">Встроенный веб-сервер</link>
+    больше не дублирует в ответе заголовок <literal>Host</literal>
+    из входящих запросов.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+ <sect2 xml:id="migration86.other-changes.functions">
+  <title>Изменённые функции</title>
+
+  <sect3 xml:id="migration86.other-changes.functions.core">
+   <title>Ядро</title>
+
+   <simpara>
+    Функция <function>header_register_callback</function> теперь объявляет
+    <type>true</type> как тип возвращаемого значения.
+    Функция не возвращала &false; с PHP 8.0.0, когда при передаче
+    недопустимой callback-функции вместо возврата &false; стала выбрасываться
+    ошибка <exceptionname>TypeError</exceptionname>.
+   </simpara>
+
+   <simpara>
+    Функция <function>register_tick_function</function> теперь объявляет
+    <type>true</type> как тип возвращаемого значения.
+    Функция возвращала &true;, если выполнялась успешно; при передаче
+    недопустимой callback-функции PHP выбрасывает ошибку
+    <exceptionname>TypeError</exceptionname> на этапе разбора аргументов
+    до выполнения тела функции.
+   </simpara>
+
+   <simpara>
+    Функция <function>ini_get_all</function> теперь добавляет элемент
+    <literal>"builtin_default_value"</literal> для каждой директивы,
+    если параметр <parameter>details</parameter> равен &true;.
+    Элемент хранит встроенное значение директивы по умолчанию или &null;,
+    если начальное значение не задали, независимо от настроек из файла
+    &php.ini;, командной строки или времени выполнения.
+   </simpara>
+
+   <simpara>
+    Функции <function>fclose</function>, <function>file_put_contents</function>
+    и <function>copy</function> теперь возвращают &false; при ошибке сброса буфера
+    или закрытия потока.
+    Раньше PHP игнорировал такие сбои и не выдавал предупреждений.
+   </simpara>
+
+   <simpara>
+    Функциям <function>stream_select</function>,
+    <function>stream_copy_to_stream</function>,
+    <function>stream_socket_pair</function>
+    и <function>stream_is_local</function> добавили необязательный параметр
+    <parameter>context</parameter>.
+    <!-- RFC: https://wiki.php.net/rfc/stream_errors -->
+   </simpara>
+
+   <simpara>
+    Функция <function>stream_context_set_default</function> теперь выбрасывает ошибку
+    <exceptionname>ValueError</exceptionname>, если параметр
+    <parameter>options</parameter> содержит
+    <link linkend="context.stream">настройку контекста потока</link>
+    <literal>error_mode</literal>, <literal>error_store</literal>
+    или <literal>error_handler</literal>.
+    <!-- RFC: https://wiki.php.net/rfc/stream_errors -->
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.date">
+   <title>Модуль Date</title>
+
+   <para>
+    Следующим методам объявили предварительный тип возврата <type>static</type>:
+
+    <simplelist>
+     <member><methodname>DateTime::createFromInterface</methodname></member>
+     <member><methodname>DateTimeImmutable::__set_state</methodname></member>
+     <member><methodname>DateTimeImmutable::modify</methodname></member>
+     <member><methodname>DateTimeImmutable::add</methodname></member>
+     <member><methodname>DateTimeImmutable::sub</methodname></member>
+     <member><methodname>DateTimeImmutable::setTimezone</methodname></member>
+     <member><methodname>DateTimeImmutable::setTime</methodname></member>
+     <member><methodname>DateTimeImmutable::setDate</methodname></member>
+     <member><methodname>DateTimeImmutable::setISODate</methodname></member>
+     <member><methodname>DateTimeImmutable::setTimestamp</methodname></member>
+     <member><methodname>DateTimeImmutable::createFromInterface</methodname></member>
+     <member><methodname>DateTimeZone::__set_state</methodname></member>
+     <member><methodname>DateInterval::__set_state</methodname></member>
+     <member><methodname>DatePeriod::__set_state</methodname></member>
+    </simplelist>
+   </para>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.filter">
+   <title>Модуль Filter</title>
+
+   <simpara>
+    Тип возвращаемого значения функции <function>filter_var_array</function>
+    сузили
+    с <type class="union"><type>array</type><type>false</type><type>null</type></type>
+    до <type class="union"><type>array</type><type>false</type></type>.
+    Функция формирует массив до фильтрации, поэтому никогда не возвращала &null;.
+    Изменение не затронуло функцию <function>filter_input_array</function>:
+    функция по-прежнему возвращает &null;, если запрошенная суперглобальная переменная не определена.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.ldap">
+   <title>Модуль LDAP</title>
+
+   <simpara>
+    Тип возвращаемого значения функции <function>ldap_free_result</function>
+    сузили с <type>bool</type> до <type>true</type>.
+    Функция и так возвращала только &true;.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.mysqli">
+   <title>Модуль MySQLi</title>
+
+   <simpara>
+    Структура, которую возвращает функция <function>mysqli_get_charset</function>,
+    больше не содержит недокументированный элемент <literal>"comment"</literal>.
+    Значение элемента <literal>"charsetnr"</literal> теперь фиксировано и равно
+    <literal>0</literal>, поскольку число относится только к деталям
+    внутренней реализации.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.openssl">
+   <title>Модуль OpenSSL</title>
+
+   <simpara>
+    Вывод функции <function>openssl_x509_parse</function> теперь содержит
+    элемент <literal>"criticalExtensions"</literal>, который перечисляет
+    критические расширения сертификата.
+   </simpara>
+
+   <simpara>
+    Функциям <function>openssl_sign</function> и <function>openssl_verify</function>
+    добавили необязательный параметр <parameter>salt_length</parameter>,
+    который управляет длиной соли <acronym>RSA</acronym>-PSS при передаче константы
+    <constant>OPENSSL_PKCS1_PSS_PADDING</constant>.
+    Параметр принимает явную длину или константу семейства
+    <constant>OPENSSL_RSA_PSS_SALTLEN_<replaceable>*</replaceable></constant>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.pdo-dblib">
+   <title>Драйвер PDO_DBLIB</title>
+
+   <simpara>
+    При постоянных соединениях конструктор
+    <methodname>PDO::__construct</methodname> теперь проверяет активность соединения.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.phar">
+   <title>Модуль Phar</title>
+
+   <simpara>
+    Метод <methodname>Phar::mungServer</methodname> теперь поддерживает передачу значений по ссылке.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.readline">
+   <title>Модуль Readline</title>
+
+   <simpara>
+    Функция <function>readline_completion_function</function> теперь объявляет
+    <type>true</type> как тип возвращаемого значения.
+    Функция возвращала только &true;, если выполнялась успешно; при передаче
+    недопустимой callback-функции PHP выбрасывает ошибку
+    <exceptionname>TypeError</exceptionname> на этапе разбора аргументов,
+    до выполнения тела функции.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.reflection">
+   <title>Модуль Reflection</title>
+
+   <simpara>
+    Вывод методов
+    <methodname>ReflectionClassConstant::__toString</methodname>
+    и <methodname>ReflectionConstant::__toString</methodname> теперь отображает
+    значения констант с типом <type>bool</type> как <literal>true</literal>
+    и <literal>false</literal> вместо <literal>1</literal> и пустой строки.
+    Изменение также затрагивает другие способы вывода констант класса,
+    например метод <methodname>ReflectionClass::__toString</methodname>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.sockets">
+   <title>Модуль Sockets</title>
+
+   <simpara>
+    Функции <function>socket_addrinfo_lookup</function> добавили необязательный
+    параметр <parameter>error_code</parameter>, который при неравенстве &null;
+    получает код ошибки при сбое — значение константы семейства
+    <constant>EAI_<replaceable>*</replaceable></constant>.
+   </simpara>
+
+   <simpara>
+    Тип возвращаемого значения функции <function>socket_cmsg_space</function>
+    сузили с <type class="union"><type>int</type><type>null</type></type>
+    до <type>int</type>.
+    Начиная с PHP 8.0.0 при ошибке функция выбрасывала ошибку
+    <exceptionname>ValueError</exceptionname> и никогда не возвращала &null;.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.functions.zip">
+   <title>Модуль Zip</title>
+
+   <simpara>
+    Тип возвращаемого значения функции <function>zip_entry_close</function>
+    сузили с <type>bool</type> до <type>true</type>.
+    Функция и так возвращала только &true;.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+ <sect2 xml:id="migration86.other-changes.extensions">
+  <title>Другие изменения в модулях</title>
+
+  <sect3 xml:id="migration86.other-changes.extensions.fileinfo">
+   <title>Модуль Fileinfo</title>
+
+   <simpara>
+    Встроенную библиотеку пакета file обновили до версии 5.48.
+    Пользовательские базы magic, которые скомпилировали для предыдущих версий file,
+    несовместимы с новой версией библиотеки, поэтому базы потребуется сгенерировать заново.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.extensions.hash">
+   <title>Модуль  Hash</title>
+
+   <simpara>
+    Встроенную библиотеку xxHash обновили до версии 0.8.2.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.extensions.mysqli">
+   <title>Модуль MySQLi</title>
+
+   <simpara>
+    Добавили новую константу <constant>MYSQLI_OPT_COMPRESS</constant>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.extensions.opcache">
+   <title>Модуль Opcache</title>
+
+   <simpara>
+    Компилятор <acronym>JIT</acronym> теперь поддерживает
+    <acronym>ZTS</acronym>-сборки на процессорах Apple Silicon.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+ <sect2 xml:id="migration86.other-changes.ini">
+  <title>Изменения в обработке INI-файлов</title>
+
+  <sect3 xml:id="migration86.other-changes.ini.core">
+   <title>Ядро</title>
+
+   <simpara>
+    Добавили INI-директиву <!-- <link linkend="ini.error-include-args"> -->error_include_args<!-- </link> -->,
+    чтобы унифицировать вывод аргументов функций в сообщениях об ошибках;
+    по умолчанию директива выключена.
+    Раньше вывод параметра в сообщении об ошибке зависел от конкретного вызова внутренней функции обработки ошибок.
+    Теперь отображаются все переданные в функцию аргументы в исходном виде.
+    Механизм работает на базе инфраструктуры трассировки стека, поэтому конфиденциальные параметры
+    не отображаются, а усечением строк управляет директива
+    <link linkend="ini.zend.exception-string-param-max-len">zend.exception_string_param_max_len</link>.
+    <!-- RFC: https://wiki.php.net/rfc/display_error_function_args -->
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.ini.mbstring">
+   <title>Модуль MBString</title>
+
+   <simpara>
+    INI-директива <link linkend="ini.mbstring.detect-order">mbstring.detect_order</link>
+    теперь обновляет внутренний порядок определения кодировки при изменении во время выполнения
+    через функцию <function>ini_set</function>.
+    Раньше изменения во время выполнения через функцию <function>ini_set</function> не вступали
+    в силу для функции <function>mb_detect_order</function>.
+    Установка для директивы значения &null; или пустой строки во время выполнения теперь оставляет
+    настроенный прежде порядок определения кодировки без изменений.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.ini.mysqli">
+   <title>Модуль MySQLi</title>
+
+   <simpara>
+    INI-директива <link linkend="ini.mysqli.default-port">mysqli.default_port</link>
+    теперь проверяет, попадает ли значение в замкнутый интервал
+    с границами <literal>0</literal> и <literal>65535</literal>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.ini.opcache">
+   <title>Модуль Opcache</title>
+
+   <simpara>
+    INI-директива <link linkend="ini.opcache.jit-debug">opcache.jit_debug</link>
+    теперь принимает новый флаг <literal>ZEND_JIT_DEBUG_TRACE_EXIT_INFO_SRC</literal>.
+    В отладочных сборках PHP выведет исходный код точек выхода вместе с информацией о выходе,
+    если вместе с новым флагом указать флаг <literal>ZEND_JIT_DEBUG_TRACE_EXIT_INFO</literal>.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+ <sect2 xml:id="migration86.other-changes.performance">
+  <title>Производительность</title>
+
+  <sect3 xml:id="migration86.other-changes.performance.core">
+   <title>Ядро</title>
+
+   <simpara>
+    Выражения с вызовом функции <function>printf</function> только со спецификаторами
+    <literal>%s</literal> и <literal>%d</literal> компилируются в эквивалентную
+    конструкцию с интерполяцией строк, чтобы исключить накладные расходы на вызов функции и повторный
+    разбор строки формата.
+   </simpara>
+
+   <simpara>
+    PHP теперь эффективнее передаёт аргументы в конструкторы, о которых знает на этапе
+    компиляции, например в выражениях наподобие <code>new self()</code>.
+   </simpara>
+
+   <simpara>
+    Выражение с передачей в функцию <function>array_map</function> функции обратного вызова, которую записали синтаксисом
+    <link linkend="functions.first_class_callable_syntax">первоклассного вызываемого выражения</link>
+    или <link linkend="functions.partial-application">частичного применения функции</link>,
+    скомпилируется в эквивалентный цикл
+    <link linkend="control-structures.foreach">foreach</link>, чтобы избежать
+    генерации промежуточных объектов <classname>Closure</classname>,
+    убрать накладные расходы на вызов пользовательских callback-функций
+    из встроенных функций и упростить анализ кода компилятором <acronym>JIT</acronym>.
+   </simpara>
+
+   <simpara>
+    Повысили производительность виртуальной машины TAILCALL <acronym>VM</acronym>.
+    В Windows-сборках, которые скомпилировали в Clang 19 или новее для архитектуры x86_64, виртуальную машину теперь включают по умолчанию.
+   </simpara>
+
+   <simpara>
+    Повысили производительность <acronym>ZTS</acronym>-сборок.
+   </simpara>
+
+   <simpara>
+    Добавили кеш для анонимных функций без состояния.
+    <!-- RFC: https://wiki.php.net/rfc/closure-optimizations#stateless_closure_caching -->
+   </simpara>
+
+   <simpara>
+    Глубоко рекурсивный код, при выполнении которого виртуальная машина
+    выделяет новые страницы стека, теперь работает быстрее.
+   </simpara>
+
+   <simpara>
+    Повысили производительность сортировки одноэлементных массивов.
+   </simpara>
+
+   <para>
+    Повысили производительность следующих функций:
+
+    <simplelist>
+     <member><function>addcslashes</function> — при формировании восьмеричных управляющих последовательностей</member>
+     <member><function>array_fill_keys</function></member>
+     <member><function>array_intersect</function></member>
+     <member><function>array_map</function> — при передаче больше одного массива</member>
+     <member><function>array_product</function> и <function>array_sum</function> — для массивов только из целых чисел</member>
+     <member><function>array_unshift</function></member>
+     <member><function>array_walk</function></member>
+     <member><function>intval</function> — для вызовов <code>intval('0b...', 2)</code> и <code>intval('+0b...', 2)</code></member>
+     <member><function>pathinfo</function> — при запросе отдельного компонента</member>
+     <member><function>str_pad</function></member>
+     <member><function>str_repeat</function> — при множителе <literal>1</literal></member>
+     <member><function>str_split</function></member>
+    </simplelist>
+   </para>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.dom">
+   <title>Модуль DOM</title>
+
+   <simpara>
+    Ускорили методы <methodname>DOMText::splitText</methodname>
+    и <methodname>Dom\Text::splitText</methodname> и снизили потребление
+    памяти методами.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.gd">
+   <title>Модуль GD</title>
+
+   <simpara>
+    Функции <function>imagebmp</function>, <function>imagewbmp</function>,
+    <function>imagegd</function> и <function>imagegd2</function>
+    теперь буферизуют вывод при записи в потоки PHP. Буферизация
+    повышает производительность при сохранении изображений в файлы.
+   </simpara>
+
+   <simpara>
+    Повысили производительность функций <function>imagegrabscreen</function>
+    и <function>imagegrabwindow</function> при вызове в ОС Windows.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.intl">
+   <title>Модуль Intl</title>
+
+   <simpara>
+    Повысили производительность метода
+    <methodname>IntlCalendar::getAvailableLocales</methodname>,
+    а также метода <methodname>IntlDateFormatter::localtime</methodname>
+    и функции <function>datefmt_localtime</function> за счёт предварительного выделения
+    памяти под возвращаемые массивы.
+   </simpara>
+
+   <simpara>
+    Повысили производительность функций <function>transliterator_list_ids</function>
+    и <function>resourcebundle_locales</function> за счёт предварительного
+    выделения памяти под возвращаемые массивы.
+   </simpara>
+
+   <simpara>
+    Оптимизировали вызов callback-функции в методе
+    <methodname>IntlChar::enumCharTypes</methodname>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.json">
+   <title>Модуль JSON</title>
+
+   <simpara>
+    Повысили производительность кодирования массивов и объектов.
+   </simpara>
+
+   <simpara>
+    Повысили производительность генерации отступов в функции
+    <function>json_encode</function> при вызове с флагом
+    <constant>JSON_PRETTY_PRINT</constant>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.mbstring">
+   <title>Модуль MBString</title>
+
+   <simpara>
+    Повысили производительность функции <function>mb_str_pad</function>.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.phar">
+   <title>Модуль Phar</title>
+
+   <simpara>
+    Сократили количество временных выделений памяти при обходе каталогов архива Phar.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.uri">
+   <title>Модуль URI</title>
+
+   <simpara>
+    Повысили производительность метода <methodname>Uri\WhatWg\Url::parse</methodname>
+    при сборе ошибок проверки за счёт предварительного выделения памяти под массив ошибок.
+   </simpara>
+
+   <simpara>
+    Сократили количество выделений памяти при чтении IPv6- и IPvFuture-хостов,
+    а также путей методами класса <classname>Uri\Rfc3986\Uri</classname>.
+   </simpara>
+
+   <simpara>
+    Повысили производительность и снизили потребление памяти при вызове
+    нормализующих геттеров класса <classname>Uri\Rfc3986\Uri</classname>
+    для уже нормализованных URI.
+   </simpara>
+
+  </sect3>
+
+  <sect3 xml:id="migration86.other-changes.performance.zip">
+   <title>Модуль Zip</title>
+
+   <simpara>
+    Повысили производительность методов <methodname>ZipArchive::addGlob</methodname>
+    и <methodname>ZipArchive::addPattern</methodname> за счёт предварительного
+    выделения памяти под возвращаемые массивы.
+   </simpara>
+
+   <simpara>
+    Исключили копирование строк в методе <methodname>ZipArchive::addFromString</methodname>.
+   </simpara>
+
+  </sect3>
+
+ </sect2>
+
+</sect1>
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: sgml
+sgml-omittag:t
+sgml-shorttag:t
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:1
+sgml-indent-data:t
+indent-tabs-mode:nil
+sgml-parent-document:nil
+sgml-default-dtd-file:"~/.phpdoc/manual.ced"
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+vim600: syn=xml fen fdm=syntax fdl=2 si
+vim: et tw=78 syn=sgml
+vi: ts=1 sw=1
+-->
