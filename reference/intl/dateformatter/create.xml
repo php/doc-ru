@@ -6,7 +6,7 @@
   <refname>IntlDateFormatter::create</refname>
   <refname>datefmt_create</refname>
   <refname>IntlDateFormatter::__construct</refname>
-  <refpurpose>Создаёт средство форматирования даты</refpurpose>
+  <refpurpose>Создаёт объект средства форматирования даты</refpurpose>
  </refnamediv>
  <refsect1 role="description">
   &reftitle.description;
@@ -47,7 +47,7 @@
    <methodparam choice="opt"><type class="union"><type>string</type><type>null</type></type><parameter>pattern</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Создаёт средство форматирования даты.
+   Метод создаёт новое средство форматирования даты.
   </para>
  </refsect1>
 
@@ -59,8 +59,8 @@
      <term><parameter>locale</parameter></term>
      <listitem>
       <para>
-       Языковой стандарт, который будет использован для форматирования или синтаксического анализа,
-       или &null; для выбора значения, заданного в ini-настройке
+       Идентификатор локали, на основе которой выполняется форматирование или разбор даты и времени,
+       или &null; для выбора значения ini-директивы
        <link linkend="ini.intl.default-locale">intl.default_locale</link>.
       </para>
       <simpara>
@@ -77,9 +77,9 @@
      <term><parameter>dateType</parameter></term>
      <listitem>
       <para>
-       Формат даты, который был определён одной
-       <link linkend="intl.intldateformatter-constants">из констант IntlDateFormatter</link>.
-       Значение по умолчанию
+       Формат даты, который определили
+       <link linkend="intl.intldateformatter-constants">константой семейства IntlDateFormatter</link>.
+       Значение по умолчанию —
        <constant>IntlDateFormatter::FULL</constant>.
       </para>
      </listitem>
@@ -88,9 +88,9 @@
      <term><parameter>timeType</parameter></term>
      <listitem>
       <para>
-       Формат времени, который был определён одной
-       <link linkend="intl.intldateformatter-constants">из констант IntlDateFormatter</link>.
-       Значение по умолчанию
+       Формат времени, который определили
+       <link linkend="intl.intldateformatter-constants">константой семейства IntlDateFormatter</link>.
+       Значение по умолчанию —
        <constant>IntlDateFormatter::FULL</constant>.
       </para>
      </listitem>
@@ -99,14 +99,16 @@
      <term><parameter>timezone</parameter></term>
      <listitem>
       <para>
-       Идентификатор часового пояса. По умолчанию (и тот, который используется, если указан &null;) — это тот,
-       который возвращается <function>date_default_timezone_get</function> или, если применимо,
-       объект <classname>IntlCalendar</classname>, указанный в параметре <parameter>calendar</parameter>.
-       Этот идентификатор должен быть корректным идентификатором в базе данных ICU или идентификатором,
-       представляющим явное смещение, например, <literal>GMT-05:30</literal>.
+       Идентификатор часового пояса. По умолчанию и при передаче значения &null;
+       подставляется часовой пояс из функции <function>date_default_timezone_get</function>
+       или из объекта класса <classname>IntlCalendar</classname>,
+       который передали в параметр <parameter>calendar</parameter>.
+       Идентификатор берётся из базы данных ICU или задаётся явным смещением наподобие
+       <literal>GMT-05:30</literal>; при передаче некорректного значения
+       возникнет ошибка.
       </para>
       <para>
-       Также может быть объект <classname>IntlTimeZone</classname> или <classname>DateTimeZone</classname>.
+       Параметр также принимает объект <classname>IntlTimeZone</classname> или <classname>DateTimeZone</classname>.
       </para>
      </listitem>
     </varlistentry>
@@ -114,24 +116,24 @@
      <term><parameter>calendar</parameter></term>
      <listitem>
       <para>
-       Календарь для форматирования или анализа. Значение по умолчанию — &null;,
-       что соответствует <constant>IntlDateFormatter::GREGORIAN</constant>.
-       Может быть одна из <link linkend="intl.intldateformatter-constants.calendartypes">констант IntlDateFormatter</link>
+       Календарь для форматирования или разбора. Значение по умолчанию — &null;,
+       при котором активируется календарь <constant>IntlDateFormatter::GREGORIAN</constant>.
+       Параметр принимает <link linkend="intl.intldateformatter-constants.calendartypes">календарную константу класса IntlDateFormatter</link>
        или объект <classname>IntlCalendar</classname>.
-       Любой переданный объект <classname>IntlCalendar</classname> будет клонирован; он не будет изменён <classname>IntlDateFormatter</classname>.
-       Это определит используемый тип календаря (григорианский, исламский, персидский и т. д.) и, если в параметре <parameter>timezone</parameter>
-       указано значение &null;, также определит используемый часовой пояс.
+       Переданный объект <classname>IntlCalendar</classname> клонируется: объект <classname>IntlDateFormatter</classname> не изменяет исходный экземпляр.
+       Параметр определяет тип календаря — григорианский, исламский, персидский и т. д., —
+       а если значение параметра <parameter>timezone</parameter> равно &null;, то и часовой пояс.
       </para>
       <simpara>
-       С константой <constant>IntlDateFormatter::GREGORIAN</constant> всегда
-       используется григорианский календарь, даже если локаль содержит ключевое слово
+       Константа <constant>IntlDateFormatter::GREGORIAN</constant> активирует
+       григорианский календарь, даже если в локали указали ключевое слово
        <literal>calendar</literal>. С константой <constant>IntlDateFormatter::TRADITIONAL</constant>
-       используется календарь локали по умолчанию: календарь из ключевого слова
-       <literal>calendar</literal>, если локаль содержит это слово, иначе — календарь,
-       который ICU определяет для региона локали, например персидский для
-       <literal>fa_IR</literal> и буддийский для <literal>th_TH</literal>, но
-       григорианский для <literal>en_US</literal>. Календарь региона зависит
-       от версии ICU. Типы календарей, которые доступны для локали, возвращает метод
+       активируется календарь локали по умолчанию: календарь из ключевого слова
+       <literal>calendar</literal>, если локаль содержит ключевое слово, иначе — календарь,
+       который библиотека ICU определяет для региона локали, например персидский
+       для <literal>fa_IR</literal> и буддийский для <literal>th_TH</literal>,
+       но григорианский для <literal>en_US</literal>. Календарь региона зависит
+       от версии ICU. Типы доступных для локали календарей возвращает метод
        <methodname>IntlCalendar::getKeywordValuesForLocale</methodname>.
       </simpara>
      </listitem>
@@ -140,10 +142,10 @@
      <term><parameter>pattern</parameter></term>
      <listitem>
       <simpara>
-       Необязательный шаблон для использования при форматировании или анализе.
-       Переданный шаблон заменяет формат, который задают параметры
-       <parameter>dateType</parameter> и <parameter>timeType</parameter>.
-       Возможные шаблоны задокументированы по адресу
+       Необязательный шаблон для форматирования или разбора. Переданный шаблон
+       переопределяет формат, который задают параметры <parameter>dateType</parameter>
+       и <parameter>timeType</parameter>.
+       Доступные шаблоны описывает страница
        <link xlink:href="&url.icu.datepattern;">&url.icu.datepattern;</link>.
       </simpara>
       <simpara>
@@ -167,8 +169,8 @@
  <refsect1 role="errors">
   &reftitle.errors;
   <simpara>
-   Если значение параметра <parameter>locale</parameter> недопустимо,
-   выбрасывается ошибка <exceptionname>ValueError</exceptionname>.
+   При передаче в параметр <parameter>locale</parameter> недопустимого идентификатора
+   метод выбрасывает ошибку <exceptionname>ValueError</exceptionname>.
   </simpara>
  </refsect1>
 
@@ -188,8 +190,8 @@
        <entry>8.4.0</entry>
        <entry>
         <simpara>
-         Теперь если значение параметра <parameter>locale</parameter> недопустимо,
-         выбрасывается ошибка <exceptionname>ValueError</exceptionname>.
+         Метод теперь выбрасывает ошибку <exceptionname>ValueError</exceptionname>,
+         если в параметр <parameter>locale</parameter> передали недопустимый идентификатор локали.
         </simpara>
        </entry>
       </row>
@@ -197,8 +199,8 @@
        <entry>8.1.0</entry>
        <entry>
         <para>
-         Теперь параметры <parameter>dateType</parameter>
-         и <parameter>timeType</parameter> необязательны.
+         Параметры <parameter>dateType</parameter>
+         и <parameter>timeType</parameter> стали необязательными.
         </para>
        </entry>
       </row>
@@ -233,7 +235,7 @@ echo "Второй форматированный вывод с шаблоном
    </programlisting>
   </example>
   <example>
-   <title>Пример использования в объектно-ориентированном стиле</title>
+   <title>Пример в объектно-ориентированном стиле</title>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -255,7 +257,7 @@ echo "Второй форматированный вывод с шаблоном
    </programlisting>
   </example>
   <example>
-    <title>Пример обработки неверного значения языкового стандарта</title>
+    <title>Пример обработки недопустимого значения языкового стандарта</title>
     <programlisting role="php">
 <![CDATA[
 <?php
