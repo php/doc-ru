@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5b3a84935252a553528cb81b3dacb88647b57c7b Maintainer: mch Status: ready -->
+<!-- EN-Revision: 9ade3ccfc8f1fa82f116a2b2c1e5e3f516fb11e7 Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.ldap-set-option" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -15,9 +15,18 @@
    <methodparam><type>int</type><parameter>option</parameter></methodparam>
    <methodparam><type class="union"><type>array</type><type>string</type><type>int</type><type>bool</type></type><parameter>value</parameter></methodparam>
   </methodsynopsis>
-  <para>
+  <simpara>
    Функция устанавливает для опции значение <parameter>value</parameter>.
-  </para>
+  </simpara>
+  <note>
+   <simpara>
+    Константы семейства <literal>LDAP_OPT_X_TLS_*</literal>, которые относятся к TLS-опциям,
+    устанавливают глобально — в параметр <parameter>ldap</parameter> передают значение &null;,
+    поскольку контекст TLS инициализируется до появления состояния конкретного соединения.
+    Такие опции тоже требуется устанавливать
+    до вызова функции <function>ldap_bind</function>.
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -28,8 +37,8 @@
      <term><parameter>ldap</parameter></term>
      <listitem>
       <para>
-       Параметр принимает либо экземпляр класса <classname>LDAP\Connection</classname>, который возвращает функция <function>ldap_connect</function>,
-       и устанавливает значение опции для этого соединения, либо значение &null; для установки глобального значения опции.
+       При передаче объекта <classname>LDAP\Connection</classname>, который вернула функция <function>ldap_connect</function>,
+       функция устанавливает значение опции соединения, при передаче &null; — глобальной опции.
       </para>
      </listitem>
     </varlistentry>
@@ -37,7 +46,7 @@
      <term><parameter>option</parameter></term>
      <listitem>
       <para>
-       Параметр <parameter>option</parameter> принимает константу из следующего списка:
+       Параметр <parameter>option</parameter> принимает следующие опции:
        <informaltable>
         <tgroup cols="2">
          <thead>
@@ -202,20 +211,20 @@
        требуют список элементов управления, поэтому значение передают как массив элементов управления.
        Элемент управления состоит из записи с ключом <emphasis>oid</emphasis>, значение которого определяет элемент управления,
        необязательного поля <emphasis>value</emphasis>, и дополнительного флага в записи с ключом <emphasis>criticality</emphasis>.
-       В PHP элемент управления задаётся массивом, который содержит элемент массива с ключом <emphasis>oid</emphasis>
+       В PHP элемент управления задают массивом, который содержит элемент с ключом <emphasis>oid</emphasis>
        со строковым значением, и двумя необязательными элементами массива.
        Необязательные элементы — ключ <emphasis>value</emphasis> со строковым значением
        и ключ <emphasis>iscritical</emphasis> с логическим значением.
        Для элемента с ключом <emphasis>iscritical</emphasis> по умолчанию устанавливается значение <emphasis>&false;</emphasis>,
        если не указали другое значение.
        Подробнее API протокола LDAP описывает документ <link xlink:href="&url.ldap.openldap-c-api;">draft-ietf-ldapext-ldap-c-api-xx.txt</link>.
-       Смотрите также второй пример на этой странице.
+       См. также второй пример на этой странице.
       </para>
       <note>
        <para>
-        TLS-параметры учитываются LDAPS-подключением, которое создаёт функция <function>ldap_connect</function>,
+        TLS-опции учитываются LDAPS-подключением, которое создаёт функция <function>ldap_connect</function>,
         или TLS-подключением, которое устанавливает функция <function>ldap_start_tls</function>,
-        только если параметры установили глобально и до инициализации соединения.
+        только если опции установили глобально и до инициализации соединения.
        </para>
       </note>
      </listitem>
@@ -250,6 +259,13 @@
      </row>
     </thead>
     <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       При передаче недопустимого значения в параметр <parameter>option</parameter>
+       функция теперь выбрасывает ошибку <exceptionname>ValueError</exceptionname>.
+      </entry>
+     </row>
      &ldap.changelog.ldap-object;
     </tbody>
    </tgroup>
@@ -265,14 +281,12 @@
 <![CDATA[
 <?php
 
-// Переменная $ds — допустимый для сервера каталогов экземпляр класса LDAP\Connection
+// Переменная $ds — допустимый для сервера каталогов объект LDAP\Connection
 if (ldap_set_option($ds, LDAP_OPT_PROTOCOL_VERSION, 3)) {
     echo "Функция установила в объекте подключения 3-ю версию протокола — LDAPv3";
 } else {
     echo "Сбой установки 3-й версии протокола";
 }
-
-?>
 ]]>
     </programlisting>
    </example>
@@ -282,7 +296,7 @@ if (ldap_set_option($ds, LDAP_OPT_PROTOCOL_VERSION, 3)) {
 <![CDATA[
 <?php
 
-// Переменная $ds — допустимый для сервера каталогов экземпляр класса LDAP\Connection.
+// Переменная $ds — допустимый для сервера каталогов объект LDAP\Connection.
 // Элемент управления без элемента с ключом value
 $ctrl1 = array("oid" => "1.2.752.58.10.1", "iscritical" => true);
 
@@ -293,8 +307,24 @@ $ctrl2 = array("oid" => "1.2.752.58.1.10", "value" => "magic");
 if (!ldap_set_option($ds, LDAP_OPT_SERVER_CONTROLS, array($ctrl1, $ctrl2))) {
     echo "Сбой установки серверных элементов управления";
 }
+]]>
+    </programlisting>
+   </example>
+   <example>
+    <title>Пример отладки проблемы с подключением</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
 
-?>
+// Значение NULL вместо подключения задаёт опцию для всего процесса (только OpenLDAP).
+// При установке опции до вызова ldap_connect() трассировка охватит и инициализацию;
+// если позже — только последующие операции.
+// Значение 7 объединяет уровни OpenLDAP 1 (трассировка), 2 (пакеты) и 4 (аргументы).
+// Трассировка выводится в поток stderr, а не в вывод скрипта.
+ldap_set_option(null, LDAP_OPT_DEBUG_LEVEL, 7);
+
+$ds = ldap_connect("ldaps://ldap.example.com:636");
+ldap_bind($ds);
 ]]>
     </programlisting>
    </example>
@@ -305,7 +335,7 @@ if (!ldap_set_option($ds, LDAP_OPT_SERVER_CONTROLS, array($ctrl1, $ctrl2))) {
   &reftitle.notes;
   <note>
    <para>
-    Функция доступна только при работе с протоколом OpenLDAP 2.x.x или набором инструментов Netscape Directory SDK x.x.
+    Функция доступна только при работе с библиотекой OpenLDAP 2.x.x или Netscape Directory SDK x.x.
    </para>
   </note>
  </refsect1>
