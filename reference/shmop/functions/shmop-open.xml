@@ -4,7 +4,7 @@
 <refentry xmlns="http://docbook.org/ns/docbook" xml:id="function.shmop-open">
  <refnamediv>
   <refname>shmop_open</refname>
-  <refpurpose>Резервирование или использование блока разделяемой памяти</refpurpose>
+  <refpurpose>Создаёт или открывает блок разделяемой памяти</refpurpose>
  </refnamediv>
  <refsect1 role="description">
   &reftitle.description;
@@ -16,7 +16,7 @@
    <methodparam><type>int</type><parameter>size</parameter></methodparam>
   </methodsynopsis>
   <simpara>
-   <function>shmop_open</function> резервирует или использует существующий
+   Функция <function>shmop_open</function> создаёт или открывает
    блок разделяемой памяти.
   </simpara>
  </refsect1>
@@ -28,8 +28,8 @@
      <term><parameter>key</parameter></term>
      <listitem>
       <simpara>
-       Системный идентификатор блока разделяемой памяти.
-       Может быть задан в десятичной или шестнадцатеричной кодировке.
+       Системный идентификатор блока разделяемой памяти
+       в десятичной или шестнадцатеричной нотации.
       </simpara>
      </listitem>
     </varlistentry>
@@ -37,42 +37,34 @@
      <term><parameter>mode</parameter></term>
      <listitem>
       <para>
-       Доступные для использования флаги:
+       Доступные флаги:
        <itemizedlist>
         <listitem>
          <simpara>
-          "a" для доступа (устанавливает флаг SHM_RDONLY)
-          Следует применять этот флаг, когда необходимо использовать
-          ранее зарезервированный участок разделяемой памяти, уже содержащий
-          какие-либо данные. В этом случае доступ возможен только для операций
-          чтения.
+          "a" — получить доступ, устанавливает для системного вызова shmat
+          флаг SHM_RDONLY:
+          открыть сегмент разделяемой памяти только для чтения.
          </simpara>
         </listitem>
         <listitem>
          <simpara>
-          "c" для резервирования (устанавливает флаг IPC_CREAT)
-          Следует применять этот флаг для создания нового зарезервированного
-          участка разделяемой памяти. Если участок памяти с таким
-          идентификатором уже существует, выполняется попытка доступа к нему
-          для последующих операций чтения и записи.
+          "c" — создать или открыть, устанавливает флаг IPC_CREAT:
+          создать новый сегмент разделяемой памяти,
+          а если память уже содержит сегмент с ключом,
+          попытаться открыть сегмент для чтения и записи.
          </simpara>
         </listitem>
         <listitem>
          <simpara>
-          "w" для выполнения операций чтения и записи
-          Следует применять этот флаг для чтения и записи данных, хранимых
-          в разделяемой памяти. Данный флаг используется в большинстве
-          случаев.
+          "w" — доступ для чтения и записи.
+          Типовой флаг для работы с сегментом разделяемой памяти в обоих режимах.
          </simpara>
         </listitem>
         <listitem>
          <simpara>
-          "n" для создания в памяти нового сегмента
-          (устанавливает флаг IPC_CREAT|IPC_EXCL)
-          Следует применять этот флаг для создания нового сегмента в
-          разделяемой памяти, но если сегмент уже существует с тем же флагом,
-          происходит отказ. Это полезно в целях безопасности, т.к. позволяет
-          избежать ошибок синхронизации (Race condition exploits).
+          "n" — создать исключительно новый сегмент, устанавливает комбинацию флагов IPC_CREAT|IPC_EXCL.
+          Флаг создаёт сегмент разделяемой памяти, но завершает вызов ошибкой, если сегмент с ключом уже создали.
+          Исключает состояние гонки.
          </simpara>
         </listitem>
        </itemizedlist>
@@ -83,8 +75,8 @@
      <term><parameter>permissions</parameter></term>
      <listitem>
       <simpara>
-       Права доступа к участку памяти такие же, как к обычному файлу.
-       Их можно указывать в восьмеричном виде, например <literal>0644</literal>.
+       Права доступа для сегмента памяти, аналогичные правам доступа к файлу.
+       Права доступа передают в восьмеричной нотации, например <literal>0644</literal>.
       </simpara>
      </listitem>
     </varlistentry>
@@ -92,15 +84,15 @@
      <term><parameter>size</parameter></term>
      <listitem>
       <simpara>
-       Размер резервируемого блока в разделяемой памяти в байтах
+       Размер создаваемого блока разделяемой памяти в байтах.
       </simpara>
      </listitem>
     </varlistentry>
    </variablelist>
    <note>
     <simpara>
-     Обратите внимание: третий и четвёртый параметры должны быть указаны как 0,
-     если необходимо получить доступ к существующему участку памяти.
+     В третьем и четвёртом аргументах передают 0,
+     если требуется открыть уже выделенный сегмент памяти.
     </simpara>
    </note>
   </para>
@@ -108,19 +100,20 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   В случае успешного выполнения <function>shmop_open</function> возвращает
-   экземпляр <classname>Shmop</classname>, который может быть в дальнейшем использован для доступа
-   к зарезервированному участку памяти. В случае возникновения ошибки возвращает &false;.
+   Функция <function>shmop_open</function> возвращает объект <classname>Shmop</classname>
+   для доступа к созданному сегменту разделяемой памяти, если выполнилась успешно.
+   При ошибке функция возвращает &false;.
   </simpara>
  </refsect1>
 
  <refsect1 role="errors">
   &reftitle.errors;
   <simpara>
-   Если параметр <parameter>mode</parameter> указан некорректно или параметр <parameter>size</parameter>
-   меньше или равен нулю для режимов <literal>"c"</literal> и <literal>"n"</literal>,
-   выбрасывается исключение <exceptionname>ValueError</exceptionname>.
-   В случае возникновения других ошибок выдаётся ошибка уровня <constant>E_WARNING</constant>.
+   Функция выбрасывает ошибку <exceptionname>ValueError</exceptionname>
+   при недопустимом значении параметра <parameter>mode</parameter>
+   или если в режиме <literal>"c"</literal> или <literal>"n"</literal> значение параметра <parameter>size</parameter>
+   меньше или равно нулю.
+   При других сбоях функция выдаёт ошибку уровня <constant>E_WARNING</constant>.
   </simpara>
  </refsect1>
 
@@ -138,17 +131,18 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       В случае успешного выполнения возвращается экземпляр <classname>Shmop</classname>;
-       ранее возвращался ресурс (<type>resource</type>).
+       Функция теперь возвращает объект <classname>Shmop</classname>, если выполнилась успешно;
+       раньше возвращался тип <type>resource</type>.
       </entry>
      </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Если параметр <parameter>mode</parameter> указан некорректно или параметр <parameter>size</parameter>
-       меньше или равен нулю для режимов <literal>"c"</literal> и <literal>"n"</literal>,
-       выбрасывается исключение <exceptionname>ValueError</exceptionname>;
-       ранее вместо этого выдавалась ошибка уровня <constant>E_WARNING</constant> и функция возвращала &false;.
+       Функция теперь выбрасывает ошибку <exceptionname>ValueError</exceptionname>
+       при недопустимом значении параметра <parameter>mode</parameter>
+       или если в режимах <literal>"c"</literal> и <literal>"n"</literal>
+       значение параметра <parameter>size</parameter> меньше или равно нулю;
+       раньше функция выдавала ошибку уровня <constant>E_WARNING</constant> и возвращала &false;.
       </entry>
      </row>
     </tbody>
@@ -159,19 +153,20 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example>
-   <title>Резервирование участка разделяемой памяти</title>
+   <title>Пример создания нового блока разделяемой памяти</title>
    <programlisting role="php">
 <![CDATA[
 <?php
+
 $shm_key = ftok(__FILE__, 't');
 $shm_id = shmop_open($shm_key, "c", 0644, 100);
-?>
+
 ]]>
    </programlisting>
   </example>
   <simpara>
-   В приведённом примере выполняется доступ к блоку с идентификатором,
-   возвращаемым функцией <function>ftok</function>.
+   Пример открывает блок разделяемой памяти по системному идентификатору,
+   который вернула функция <function>ftok</function>.
   </simpara>
  </refsect1>
  <refsect1 role="seealso">
