@@ -17,17 +17,17 @@
    <methodparam choice="opt"><type>bool</type><parameter>auto_release</parameter><initializer>&true;</initializer></methodparam>
   </methodsynopsis>
   <simpara>
-   Функция <function>sem_get</function> возвращает идентификатор, который используется
-   для доступа к семафору System V по заданному значению <parameter>key</parameter>.
+   Функция <function>sem_get</function> возвращает идентификатор,
+   через который по ключу <parameter>key</parameter> получают доступ к семафору System V.
   </simpara>
   <simpara>
-   Очередные вызовы функции <function>sem_get</function> для того же ключа будут
-   возвращать другие идентификаторы, однако, все они будут ссылаться на один и тот же
-   семафор.
+   Повторный вызов функции <function>sem_get</function> с одинаковым ключом
+   возвращает другой идентификатор семафора, но оба идентификатора дают доступ
+   к одному базовому семафору.
   </simpara>
   <simpara>
-   Если значение параметра <parameter>key</parameter> равно <literal>0</literal>, то для каждого вызова
-   функции <function>sem_get</function> создаётся новый приватный семафор.
+   При передаче в параметр <parameter>key</parameter> значения <literal>0</literal>
+   для каждого вызова функции <function>sem_get</function> создаётся новый приватный семафор.
   </simpara>
  </refsect1>
 
@@ -45,8 +45,8 @@
     <term><parameter>max_acquire</parameter></term>
     <listitem>
      <simpara>
-      Число процессов, которые могут одновременно использовать семафор, задаётся
-      через параметр <parameter>max_acquire</parameter>.
+      Параметр <parameter>max_acquire</parameter> ограничивает количество процессов,
+      которым разрешается одновременно захватывать семафор.
      </simpara>
     </listitem>
    </varlistentry>
@@ -54,8 +54,8 @@
     <term><parameter>permissions</parameter></term>
     <listitem>
      <simpara>
-      Права доступа к семафору. В действительности, устанавливается только если процесс —
-      единственный, кто пользуется семафором.
+      Права доступа к семафору. Значение устанавливается, только если процесс обнаружит:
+      на момент вызова он единственный, кто присоединился к семафору.
      </simpara>
     </listitem>
    </varlistentry>
@@ -63,7 +63,7 @@
     <term><parameter>auto_release</parameter></term>
     <listitem>
      <simpara>
-      Параметр определяет, должен ли семафор автоматически освобождаться при завершении работы.
+      Параметр указывает, освобождать ли семафор автоматически при завершении работы.
      </simpara>
     </listitem>
    </varlistentry>
@@ -73,7 +73,7 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   При успешном завершении возвращается положительный идентификатор семафора, или &false;,
+   Функция возвращает положительный идентификатор семафора, если выполнилась успешно, или &false;,
    если возникла ошибка.
   </simpara>
  </refsect1>
@@ -92,15 +92,15 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       В случае успешного выполнения функция возвращает экземпляр класса <classname>SysvSemaphore</classname>;
-       раньше возвращался ресурс (<type>resource</type>).
+       Функция теперь возвращает объект <classname>SysvSemaphore</classname>, если выполнилась успешно;
+       раньше возвращался тип <type>resource</type>.
       </entry>
      </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Тип <parameter>auto_release</parameter> изменили
-       с целого числа (<type>int</type>) на логическое значение (<type>bool</type>).
+       Тип параметра <parameter>auto_release</parameter> изменился
+       с <type>int</type> на <type>bool</type>.
       </entry>
      </row>
     </tbody>
@@ -112,21 +112,21 @@
   &reftitle.notes;
   <warning>
    <simpara>
-    Когда функцию <function>sem_get</function> вызывают для доступа к семафору, который создали
-    вне PHP, обращают внимание на то, что этот семафор должны были создать как набор
-    из трёх семафоров (например, путём указания 3 как значения для параметра
-    <literal>nsems</literal> во время вызова C-функции <literal>semget()</literal>),
-    иначе PHP не сможет обратиться к семафору.
+   Функция <function>sem_get</function> получит доступ к созданному за пределами PHP семафору,
+   только если семафор создали как набор из трёх семафоров,
+   например вызвали C-функцию <literal>semget()</literal>
+   со значением <literal>3</literal>
+   в аргументе <literal>nsems</literal>.
    </simpara>
   </warning>
   <warning>
    <simpara>
-    Если параметр <parameter>auto_release</parameter> включён, захваты, которые
-    удерживает объект <classname>SysvSemaphore</classname>, снимаются также сразу
-    после освобождения объекта, например когда переменную с ним удаляют через
-    <function>unset</function>, перезаписывают или она выходит из области видимости,
-    а не только при завершении запроса. Ссылку на объект следует хранить столько,
-    сколько семафор должен оставаться захваченным.
+   Параметр <parameter>auto_release</parameter> включают,
+   чтобы блокировки семафора освобождались не только при завершении запроса,
+   а и сразу при уничтожении объекта <classname>SysvSemaphore</classname>,
+   например при перезаписи или удалении переменной, в которой хранится экземпляр семафора,
+   или когда переменная выходит за пределы области видимости.
+   Ссылку на объект сохраняют, пока требуется оставлять семафор захваченным.
    </simpara>
   </warning>
  </refsect1>
