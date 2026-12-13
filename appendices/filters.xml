@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 3f1dbc451b313fb1ec8058f24c1beccf55fce316 Maintainer: shein Status: ready -->
+<!-- EN-Revision: 344d0fe803ca92bb95bef3a730cfe99b690d279c Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <appendix xml:id="filters" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <title>Список доступных фильтров</title>
@@ -194,7 +194,7 @@ fclose($fp);
    </example>
   </section>
 
-  <section xml:id="filters.covert.quoted-printable">
+  <section xml:id="filters.convert.quoted-printable">
    <title>convert.quoted-printable-encode и convert.quoted-printable-decode</title>
    <simpara>
     Работа decode-версии этого фильтра эквивалентна обработке всех
@@ -283,39 +283,151 @@ fclose($fp);
 
   <section xml:id="filters.compression.zlib">
    <title>zlib.deflate и zlib.inflate</title>
-   <simpara>
-    <literal>zlib.deflate</literal> (компрессия)
-    и <literal>zlib.inflate</literal> (декомпрессия) являются реализациями
-    методов сжатия, описанных в
+   <para>
+    Фильтр <literal>zlib.deflate</literal> сжимает данные,
+    а фильтр <literal>zlib.inflate</literal> распаковывает; оба реализуют
+    методы сжатия, которые описывает стандарт
     <link xlink:href="&url.rfc;1951">RFC 1951</link>.
-    Фильтр <literal>deflate</literal> принимает три аргумента, переданных
-    в виде ассоциативного массива.
+    Фильтр <literal>deflate</literal> принимает ассоциативный массив
+    с тремя настройками.
 
-    <parameter>level</parameter> определяет, какой уровень компрессии
-    использовать (1-9). Повышение этого значения приведёт к уменьшению
-    объёмов данных за счёт увеличения времени обработки. Существуют также два
-    специальных уровня компрессии:
-    0 (для отключения компрессии) и -1 (внутреннее значение по умолчанию
-    библиотеки zlib -- на текущий момент равно 6).
+    Настройка <parameter>level</parameter> определяет уровень сжатия
+    в диапазоне 1-9. Повышение значения уменьшает
+    объём данных за счёт увеличения времени обработки. В модуле предусмотрели
+    два специальных уровня сжатия:
+    0 — отключение сжатия, и -1 — внутреннее значение по умолчанию
+    библиотеки zlib, которое равно 6.
 
-    <parameter>window</parameter> - это логарифм с основанием 2 от размера окна диапазона сжатия.
-    Высокие значения (вплоть до 15 -- 32768 байт) приводят к улучшению
-    компрессии за счёт роста необходимой памяти, в то время как низкие значения
-    (вплоть до 9 -- 512 байт) приводят к ухудшению компрессии за счёт
-    уменьшения необходимой памяти.
-    Значением аргумента <parameter>window</parameter> по умолчанию на текущий
-    момент является <literal>15</literal>.
+    Настройка <parameter>window</parameter> — логарифм с основанием 2 от размера окна диапазона сжатия.
+    Высокие значения улучшают сжатие, но требуют больше памяти,
+    а низкие значения ухудшают сжатие, но требуют меньше памяти;
+    минимум 9 соответствует окну в 512 байтов, а максимум — 32 768 байтов.
+    Значение по умолчанию для настройки <parameter>window</parameter> —
+    <literal>15</literal>.
 
-    <parameter>memory</parameter> определяет масштаб резервируемой памяти.
-    Допустимые значения находятся в диапазоне от 1 (минимальное резервирование)
+    Фильтр <literal>zlib.deflate</literal> реализует методы сжатия
+    <literal>DEFLATE</literal>, <literal>ZLIB</literal>
+    и <literal>GZIP</literal> в зависимости от значения
+    настройки <parameter>window</parameter>.
+
+    Младшие 4 бита настройки window задают размер внутреннего
+    «буфера истории» как двоичный логарифм размера в диапазоне
+    от 8 до 15. Значения остальных битов настройки
+    описываются ниже.
+
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <literal>DEFLATE</literal>, стандарт <link xlink:href="&url.rfc;1951">RFC 1951</link>, —
+       алгоритм сжатия без заголовка и контрольной суммы.
+       Алгоритм применяется, если значение настройки window попадает в диапазон от -9 до -15.
+       Алгоритм лежит в основе форматов,
+       которые генерирует фильтр <literal>zlib.deflate</literal>.
+       Напрямую со строками работают функции
+       <function>gzdeflate</function> и <function>gzinflate</function>.
+      </simpara>
+     </listitem>
+
+     <listitem>
+      <simpara>
+       <literal>ZLIB</literal>, стандарт <link xlink:href="&url.rfc;1950">RFC 1950</link>,
+       применяет алгоритм <literal>DEFLATE</literal>, добавляет 2-байтовый
+       заголовок и 4-байтовый завершающий блок с контрольной суммой Adler32
+       несжатых данных в порядке от старшего байта к младшему:
+       <literal><![CDATA[ZLIB = ZLIBHEADER(2B)  DEFLATE  ADLER32(4B)]]></literal>
+
+       Двухбайтовый заголовок, прочитанный как 16-разрядное беззнаковое число
+       в порядке от старшего байта к младшему, кратен 31.
+       Формат генерируется, если значение настройки window попадает в диапазон
+       от 8 до 15.
+       Напрямую со строками работают функции
+       <function>gzcompress</function> и <function>gzuncompress</function>.
+      </simpara>
+     </listitem>
+
+     <listitem>
+      <simpara>
+       <literal>GZIP</literal>, стандарт <link xlink:href="&url.rfc;1952">RFC 1952</link>,
+       применяет алгоритм <literal>DEFLATE</literal>, добавляя заголовок
+       и завершающий блок с контрольной суммой <literal>CRC32</literal> несжатых
+       данных и длиной данных в порядке от младшего байта к старшему:
+       <literal><![CDATA[GZIP = GZIPHEADER(10B)  DEFLATE  CRC32(4B)  LENGTH(4B)]]></literal>
+
+       В таком формате записываются файлы <literal>.gz</literal>.
+       Заголовок <literal>GZIPHEADER</literal> последовательно содержит
+       сигнатуру <literal>GZIP</literal> (<literal>\x1f\x8B</literal>),
+       метод сжатия (<literal>\x08</literal>), нулевой байт флагов, 4 нулевых
+       байта времени изменения, байт дополнительных флагов в зависимости от
+       уровня сжатия и код текущей операционной системы
+       (<literal>\x00</literal> — файловая система FAT,
+       <literal>\x03</literal> — Unix и т. д.).
+       Формат генерируется, если значение настройки window попадает в диапазон
+       от 9+16=25 до 15+16=31. Ограничение максимума длины несжатых данных
+       составляет 4 ГБ; при превышении предела в поле <literal>LENGTH</literal>
+       записывается остаток от деления фактической длины на 2^32.
+       Напрямую со строками работают функции
+       <function>gzencode</function> и <function>gzdecode</function>;
+       функция <function>gzopen</function> читает и записывает
+       файлы <literal>.gz</literal>.
+      </simpara>
+     </listitem>
+    </itemizedlist>
+
+    Фильтр <literal>zlib.inflate</literal> принимает только
+    настройку <parameter>window</parameter>; остальные настройки
+    наподобие <parameter>memory</parameter> и <parameter>level</parameter> игнорируются.
+    Пусть $W — двоичный логарифм размера буфера истории, тогда декомпрессор
+    выделяет 2^$W байтов. В формате ZLIB значение $W не меньше
+    значения из заголовка, иначе при распаковке возникнет ошибка;
+    в остальных форматах размер буфера достаточен для реальных расстояний
+    совпадений в данных.
+    Диапазон значений: 9 ≤ $W ≤ 15. При неизвестном значении безопаснее задать $W=15.
+
+    <itemizedlist>
+     <listitem>
+      <simpara>
+       <literal>DEFLATE</literal>, стандарт <link xlink:href="&url.rfc;1951">RFC 1951</link>:
+        указывают window=-$W, где $W не меньше значения при сжатии.
+        При неизвестном значении — window=-15.
+      </simpara>
+     </listitem>
+
+     <listitem>
+      <simpara>
+       <literal>ZLIB</literal>, стандарт <link xlink:href="&url.rfc;1950">RFC 1950</link>:
+        указывают window=$W. Значение $W берётся из заголовка ZLIB,
+        иначе указывают window=15.
+      </simpara>
+     </listitem>
+
+     <listitem>
+      <simpara>
+       <literal>GZIP</literal>, стандарт <link xlink:href="&url.rfc;1952">RFC 1952</link>:
+       указывают window=$W+16. Заголовок GZIP не хранит размер окна,
+       поэтому если значение при сжатии неизвестно, указывают window=31.
+      </simpara>
+     </listitem>
+
+     <listitem>
+      <simpara>
+       <literal>ZLIB or GZIP</literal>:
+       указывают window=$W+32 для автоматического определения заголовка
+       и распаковки обоих форматов; безопаснее всего задать
+       window=15+32=47.
+      </simpara>
+     </listitem>
+    </itemizedlist>
+
+    Настройка <parameter>memory</parameter> определяет масштаб резервируемой памяти.
+    Допустимые значения лежат в диапазоне от 1 (минимальное резервирование)
     до 9 (максимальное резервирование). Такое резервирование памяти влияет
-    только на скорость и не влияет на размер генерируемых данных.
-   </simpara>
+    только на скорость, но не размер генерируемых данных.
+   </para>
    <note>
     <simpara>
-     Так как уровень компрессии является наиболее часто используемым
-     аргументом, вы можете передать только его в качестве обычного целого
-     числа (integer), вместо того чтобы передавать массив из одного элемента.
+     Поскольку уровень сжатия — наиболее частый аргумент,
+     вместо передачи массива из одного элемента
+     передают только целочисленное значение.
     </simpara>
    </note>
    <simpara>
@@ -324,7 +436,7 @@ fclose($fp);
    </simpara>
    <example>
     <title>
-     <literal>zlib.deflate</literal>
+     Пример работы фильтров <literal>zlib.deflate</literal>
      и <literal>zlib.inflate</literal>
     </title>
     <programlisting role="php">
@@ -343,7 +455,7 @@ fclose($fp);
 
 echo "Сжатый файл размером " . filesize('test.deflated') . " байт.\n";
 echo "Оригинальный текст:\n";
-/* Использование readfile и zlib.inflate для декомпресии на лету */
+/* Вызов функции readfile с фильтром zlib.inflate для декомпресии на лету */
 readfile('php://filter/zlib.inflate/resource=test.deflated');
 
 /* Генерирует вывод:
@@ -462,17 +574,17 @@ echo "Сжатый файл размером " . filesize('LICENSE.compressed') 
   <title>Шифрующие фильтры</title>
 
   <para>
-   Шифрующие фильтры очень хорошо подходят для шифрования файлов и потоков.
+   Фильтры шифруют файлы и потоки.
   </para>
 
   <section xml:id="filters.encryption.mcrypt">
-   <title>mcrypt.* и mdecrypt.*</title>
+   <title>Фильтры семейств mcrypt.* и mdecrypt.*</title>
    &warn.deprecated.feature-7-1-0;
    <simpara>
-    <literal>mcrypt.*</literal> и <literal>mdecrypt.*</literal>
-    обеспечивают симметричное шифрование и дешифровку через библиотеку
+    Фильтры <literal>mcrypt.*</literal> и <literal>mdecrypt.*</literal>
+    выполняют симметричное шифрование и дешифровку через библиотеку
     libmcrypt. Оба набора фильтров поддерживают те же алгоритмы,
-    что и <link linkend="ref.mcrypt">модуль mcrypt</link> в виде
+    что и <link xlink:href="&url.extensions.ref.mcrypt;">модуль mcrypt</link> в виде
     фильтра <literal>mcrypt.ciphername</literal>,
     где <parameter>ciphername</parameter> — название шифра, как если
     бы оно передавалось функции <function>mcrypt_module_open</function>.
