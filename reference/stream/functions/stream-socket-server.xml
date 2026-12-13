@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 525aa5f198d482c0d03be54ddee5af13b376ab99 Maintainer: mch Status: ready -->
+<!-- EN-Revision: 9d7a4a1e095caeb12c60fd109d4dab100898d866 Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.stream-socket-server" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -56,27 +56,24 @@
     <varlistentry>
      <term><parameter>error_code</parameter></term>
      <listitem>
-      <para>
-       Функция заполнит параметры <parameter>error_code</parameter>
-       и <parameter>error_message</parameter> значениями, которые укажут действительный уровень
-       ошибки системного уровня, которая возникла при вызовах системного уровня
-       <literal>socket()</literal>, <literal>bind()</literal> и <literal>listen()</literal>,
-       если при вызове функции передали аргументы для этих параметров.
-       Если в параметр <parameter>error_code</parameter> вернулось значение
-       <literal>0</literal>, а функция вернула &false;, значит,
-       ошибка возникла до системного вызова <literal>bind()</literal>.
-       Самая частая причина — проблема инициализации сокета.
-       Обратите внимание, что аргументы <parameter>error_code</parameter>
-       и <parameter>error_message</parameter> передаются по ссылке.
-      </para>
+      <simpara>
+       Функция всегда присваивает параметру <parameter>error_code</parameter> значение <literal>0</literal>.
+       Функция не передаёт номер ошибки системного вызова.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>error_message</parameter></term>
      <listitem>
-      <para>
-       Смотрите описание параметра <parameter>error_code</parameter>.
-      </para>
+      <simpara>
+       Если функция возвращает &false;, параметр <parameter>error_message</parameter> содержит
+       описание ошибки. Например, функция сообщает, что не удалось разобрать адрес
+       <parameter>address</parameter>, определить IP-адрес по имени хоста
+       или выполнить системный вызов <literal>bind()</literal>.
+       Если не удалось выполнить системный вызов <literal>listen()</literal>,
+       функция записывает пустую строку. До PHP 8.6.0 функция также записывала пустую строку
+       при ошибке системного вызова <literal>bind()</literal> для сокета домена Unix.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
@@ -124,6 +121,14 @@
     </thead>
     <tbody>
      <row>
+      <entry>8.6.0</entry>
+      <entry>
+       При ошибке системного вызова <literal>bind()</literal> для сокета домена Unix
+       функция теперь записывает сообщение об ошибке в параметр <parameter>error_message</parameter>.
+       Раньше функция записывала пустую строку.
+      </entry>
+     </row>
+     <row>
       <entry>8.0.0</entry>
       <entry>
        Параметр <parameter>context</parameter> теперь принимает значение null.
@@ -146,7 +151,7 @@
 $socket = stream_socket_server("tcp://0.0.0.0:8000", $errno, $errstr);
 
 if (!$socket) {
-    echo "$errstr ($errno)<br />\n";
+    echo "$errstr<br />\n";
 } else {
     while ($conn = stream_socket_accept($socket)) {
         fwrite($conn, 'Локальное время ' . date('n/j/Y g:i a') . "\n");
@@ -178,7 +183,7 @@ if (!$socket) {
 $socket = stream_socket_server("udp://127.0.0.1:1113", $errno, $errstr, STREAM_SERVER_BIND);
 
 if (!$socket) {
-    die("$errstr ($errno)");
+    die($errstr);
 }
 
 do {
