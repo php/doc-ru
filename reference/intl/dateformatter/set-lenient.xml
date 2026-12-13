@@ -25,17 +25,16 @@
    <methodparam><type>bool</type><parameter>lenient</parameter></methodparam>
   </methodsynopsis>
   <simpara>
-   Задаёт строгий или мягкий режим разбора дат, например для метода
-   <methodname>IntlDateFormatter::parse</methodname>.
-   В мягком режиме парсер допускает другие разделители. Например, по шаблону
-   <literal>dd/MM/yyyy</literal> он распознаёт дату <literal>01-02-2024</literal>.
-   Парсер также корректирует некоторые значения, которые выходят за пределы
-   допустимого диапазона. Так, по тому же шаблону он разбирает строку
-   <literal>30/02/2024</literal> как 1 марта 2024 года.
-   В строгом режиме парсер отклоняет обе строки.
-   Если вы меняете календарь методом <methodname>IntlDateFormatter::setCalendar</methodname>,
-   задайте режим разбора после смены календаря, поскольку парсер проверяет
-   диапазоны значений по новому календарю.
+   Функция задаёт строгий или мягкий режим разбора дат
+   для методов наподобие <methodname>IntlDateFormatter::parse</methodname>.
+   В мягком режиме парсер принимает отдельные входные данные, которые строгий отклоняет:
+   например, при шаблоне <literal>dd/MM/yyyy</literal> распознаёт дату <literal>01-02-2024</literal> — с другим разделителем —
+   и корректирует значения за пределами допустимого диапазона, поэтому разбирает строку
+   <literal>30/02/2024</literal> как 1 марта 2024 года,
+   которую строгий режим отклоняет.
+   Метод <methodname>IntlDateFormatter::setCalendar</methodname> заменяет календарь,
+   по которому проверяется выход значений за пределы диапазона,
+   поэтому режим разбора задают после изменения календаря.
   </simpara>
  </refsect1>
 
@@ -72,10 +71,11 @@
  <refsect1 role="examples">
   &reftitle.examples;
    <example>
-    <title>Пример использования <function>datefmt_set_lenient</function></title>
+    <title>Пример установки режима разбора функцией <function>datefmt_set_lenient</function></title>
     <programlisting role="php">
 <![CDATA[
 <?php
+
 $fmt = datefmt_create(
     'en_US',
     IntlDateFormatter::FULL,
@@ -84,41 +84,46 @@ $fmt = datefmt_create(
     IntlDateFormatter::GREGORIAN,
     'dd/MM/yyyy'
 );
+
 echo 'Мягкий режим средства форматирования : ';
 if ($fmt->isLenient()) {
     echo 'ДА';
 } else {
     echo 'НЕТ';
 }
+
 datefmt_parse($fmt, '35/13/1971');
 echo "\nПопытка разобрать '35/13/1971'.\nРезультат : " . datefmt_parse($fmt, '35/13/1971');
 if (intl_get_error_code() != 0) {
     echo "\nСообщение об ошибке : " . intl_get_error_message();
     echo "\nКод ошибки : " . intl_get_error_code();
 }
+
 datefmt_set_lenient($fmt, false);
+
 echo "\nТеперь мягкий режим средства форматирования : ";
 if ($fmt->isLenient()) {
     echo 'ДА';
 } else {
     echo 'НЕТ';
 }
+
 datefmt_parse($fmt, '35/13/1971');
 echo "\nПопытка разобрать '35/13/1971'.\nРезультат : " . datefmt_parse($fmt, '35/13/1971');
 if (intl_get_error_code() != 0) {
-    echo "\nСообщение об ошибке : ".intl_get_error_message();
-    echo "\nКод ошибки : ".intl_get_error_code();
+    echo "\nСообщение об ошибке : " . intl_get_error_message();
+    echo "\nКод ошибки : " . intl_get_error_code();
 }
 
-?>
 ]]>
     </programlisting>
    </example>
    <example>
-    <title>Пример использования в объектно-ориентированном стиле</title>
+    <title>Пример изменения режима в объектно-ориентированном стиле</title>
     <programlisting role="php">
 <![CDATA[
 <?php
+
 $fmt = new IntlDateFormatter(
     'en_US',
     IntlDateFormatter::FULL,
@@ -127,12 +132,14 @@ $fmt = new IntlDateFormatter(
     IntlDateFormatter::GREGORIAN,
     'dd/MM/yyyy'
 );
+
 echo 'Мягкий режим средства форматирования : ';
 if ($fmt->isLenient()) {
     echo 'ДА';
 } else {
     echo 'НЕТ';
 }
+
 $fmt->parse('35/13/1971');
 echo "\nПопытка разобрать '35/13/1971'.\nРезультат : " . $fmt->parse('35/13/1971');
 if (intl_get_error_code() != 0) {
@@ -140,13 +147,15 @@ if (intl_get_error_code() != 0) {
     echo "\nКод ошибки : " . intl_get_error_code();
 }
 
-$fmt->setLenient(FALSE);
+$fmt->setLenient(false);
+
 echo "\nТеперь мягкий режим средства форматирования : ";
 if ($fmt->isLenient()) {
     echo 'ДА';
 } else {
     echo 'НЕТ';
 }
+
 $fmt->parse('35/13/1971');
 echo "\nПопытка разобрать '35/13/1971'.\nРезультат : " . $fmt->parse('35/13/1971');
 if (intl_get_error_code() != 0) {
@@ -154,7 +163,6 @@ if (intl_get_error_code() != 0) {
     echo "\nКод ошибки : " . intl_get_error_code();
 }
 
-?>
 ]]>
     </programlisting>
    </example>
