@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 761d72245071f89a626903c9bcdc6aaff1252d54 Maintainer: shein Status: ready -->
+<!-- EN-Revision: 8c10bd44217f1ff0ca47776140a30133adceaa27 Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.min" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,7 +14,7 @@
     <methodparam rep="repeat"><type>mixed</type><parameter>values</parameter></methodparam>
    </methodsynopsis>
    <simpara>Альтернативная сигнатура (не поддерживается с именованными аргументами):</simpara>
-   <methodsynopsis>
+   <methodsynopsis condition="stub-override">
     <type>mixed</type><methodname>min</methodname>
     <methodparam><type>array</type><parameter>value_array</parameter></methodparam>
    </methodsynopsis>
@@ -24,14 +24,14 @@
    вернёт наименьшее значение, если передали по крайней мере два параметра.
   </para>
   <note>
-   <para>
-    Функция сравнивает значения разных типов <link
-    linkend="language.operators.comparison">по стандартным правилами сравнения</link>.
-    Например, нечисловая строка (<type>string</type>) будет сравниваться с целым числом
-    (<type>int</type>) так, как если бы значение строки равнялось <literal>0</literal>,
-    но нечисловые строки (<type>string</type>) будут сравниваться в алфавитно-цифровом
-    порядке. Возвращаемое значение сохранит исходный тип без преобразования.
-   </para>
+   <simpara>
+    Функция сравнивает значения разных типов <link linkend="language.operators.comparison">по стандартным правилам сравнения</link>.
+    Например, при сравнении нечисловой строки (<type>string</type>) с целым числом
+    (<type>int</type>) целое число приводится к строке (<type>string</type>), и значения
+    сравниваются как строки; до PHP 8.0.0 к типу <type>int</type> приводилась строка.
+    Нечисловые строки (<type>string</type>) также сравниваются как строки.
+    Значение, которое вернёт функция, сохраняет исходный тип без преобразования.
+   </simpara>
   </note>
   <caution>
    <simpara>
@@ -74,19 +74,19 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
+  <simpara>
    Функция <function>min</function> возвращает значение параметра,
-   которое считает «наименьшим» по правилам сравнения.
-   Функция вернёт значение первого аргумента, если оценит значения разных типов
-   наподобие <literal>0</literal> и <literal>"abc"</literal> как равные.
-  </para>
+   который считает «наименьшим» по правилам сравнения.
+   Функция возвращает значение первого аргумента, если оценивает значения разных типов
+   наподобие <literal>0</literal> и &false; как равные.
+  </simpara>
  </refsect1>
 
  <refsect1 role="errors">
   &reftitle.errors;
   <para>
-   Функция <function>min</function> выбрасывает ошибку <classname>ValueError</classname>
-   при передаче пустого массива.
+   При передаче пустого массива
+   функция <function>min</function> выбрасывает ошибку <classname>ValueError</classname>.
   </para>
  </refsect1>
 
@@ -112,8 +112,8 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       При сравнении разнотипных значений функция <function>min</function> теперь
-       возвращает наименьшее значение по правилам сравнения, а не на основании порядка аргументов,
+       При сравнении разнотипных значений функция <function>min</function>
+       теперь возвращает наименьшее значение по правилам сравнения, а не на основании порядка аргументов,
        поскольку
        <link linkend="migration80.incompatible.core.string-number-comparision">правила сравнения строк с числами</link>
        изменили.
@@ -136,11 +136,12 @@
 echo min(2, 3, 1, 6, 7), PHP_EOL;  // 1
 echo min(array(2, 4, 5)), PHP_EOL; // 2
 
-// Здесь сравнивается -1 < 0, поэтому -1 наименьшее значение
+// Строка 'hello' нечисловая, поэтому -1 приводится к строке "-1",
+// и значения сравниваются как строки: "-1" меньше "hello"
 echo min('hello', -1), PHP_EOL;    // -1
 
 // При сравнении массивов разной длины функция min вернёт самый короткий
-$val = max(array(2, 2, 2), array(1, 1, 1, 1)); // array(2, 2, 2)
+$val = min(array(2, 2, 2), array(1, 1, 1, 1)); // array(2, 2, 2)
 var_dump($val);
 
 // Массивы одинаковой длины сравниваются по значениям слева направо,
@@ -148,26 +149,27 @@ var_dump($val);
 $val = min(array(2, 4, 8), array(2, 5, 1)); // array(2, 4, 8)
 var_dump($val);
 
-// При передаче массива и значения другого типа
-// массив не возвращается, поскольку сравнение считает массив бо́льшим значением
-$val = min('string', array(2, 5, 7), 42);   // string
+// При передаче массива и значения другого типа массив не возвращается,
+// поскольку сравнение считает массив бо́льшим значением.
+// Из оставшихся значений число 42 приводится к строке "42" при сравнении
+// с нечисловой строкой 'string', и "42" меньше "string"
+$val = min('string', array(2, 5, 7), 42);   // 42
 var_dump($val);
 
 // Сравнение с другими значениями произойдёт по правилу FALSE < TRUE и NULL == FALSE,
 // если какой-либо аргумент равен NULL или логическому значению,
 // независимо от типа аргументов
-// В следующем примере -10 и 10 трактуется как TRUE
+// В следующем примере -10 и 10 трактуются как TRUE
 $val = min(-10, FALSE, 10); // FALSE
 var_dump($val);
 
 $val = min(-10, NULL, 10);  // NULL
 var_dump($val);
 
-// Значение 0 трактуется как FALSE, поэтому 0 «меньше» TRUE
+// Значение 0 трактуется как FALSE, поэтому ноль «меньше» TRUE
 $val = min(0, TRUE); // 0
 var_dump($val);
 
-?>
 ]]>
     </programlisting>
    </example>
