@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: d4b762e22e53d959330b53674b73841cfff4dddf Maintainer: tmn Status: ready -->
+<!-- EN-Revision: 862c309bb5bf4f4b7418edc14c3edd775293a9fb Maintainer: tmn Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.spl-autoload-register" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,84 +14,78 @@
    <methodparam choice="opt"><type>bool</type><parameter>throw</parameter><initializer>&true;</initializer></methodparam>
    <methodparam choice="opt"><type>bool</type><parameter>prepend</parameter><initializer>&false;</initializer></methodparam>
   </methodsynopsis>
-  <para>
-   Функция регистрирует в очереди __autoload, которую предоставляет библиотека SPL (англ.
-   сокр.: Standard PHP Library — стандартная библиотека ядра PHP), стандартную или пользовательскую
-   функцию автозагрузки классов. Функция активирует очередь функций-автозагрузчиков,
-   если очередь ещё не активировали.
-  </para>
-  <para>
-   До PHP 8.0.0 функция <function>__autoload</function> автоматически запускалась
-   при попытке создать экземпляр класса, который ещё не загрузили,
-   если функцию определяли в коде.
-   Вызов функции <function>spl_autoload_register</function>
-   заменял в кеше движка автовызов функции <function>__autoload</function>
-   либо вызовом функции <function>spl_autoload</function>,
-   либо вызовом функции <function>spl_autoload_call</function>, в зависимости от версии PHP.
-   Поэтому функцию <function>__autoload</function>
-   требовалось явно регистрировать в очереди функций-автозагрузчиков,
-   иначе после регистрации стандартного или пользовательского автозагрузчика
-   функция не вызывалась.
-  </para>
-  <para>
-   Функция <function>spl_autoload_register</function> разрешает
-   регистрировать больше одной функции автозагрузки, тогда как функцию
-   <function>__autoload</function> разрешалось определять только один раз.
-   Функция регистрации автозагрузчиков создаёт очередь функций,
-   которые загружают классы автоматически, и запускает каждый
-   автозагрузчик в том порядке, в котором функции автозагрузки зарегистрировали.
-  </para>
+  <simpara>
+   Функция регистрирует автозагрузчик классов в очереди автозагрузки.
+   Если очередь ещё не активна, функция активирует её.
+  </simpara>
+  <simpara>
+   Функция <function>spl_autoload_register</function> позволяет зарегистрировать
+   несколько автозагрузчиков. PHP вызывает их по очереди в порядке регистрации.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
   &reftitle.parameters;
-  <para>
-   <variablelist>
-    <varlistentry>
-     <term><parameter>callback</parameter></term>
-     <listitem>
-      <para>
-       Строка с названием функции или анонимная функция, которую функция зарегистрирует
-       как автозагрузчик классов.
-       Функция зарегистрирует как автозагрузчик классов функцию <function>spl_autoload</function>,
-       если значение параметра равно &null;.
-      </para>
-      <methodsynopsis>
-       <type>void</type><methodname><replaceable>callback</replaceable></methodname>
-       <methodparam><type>string</type><parameter>class</parameter></methodparam>
-      </methodsynopsis>
-     </listitem>
-    </varlistentry>
-    <varlistentry>
-     <term><parameter>throw</parameter></term>
-     <listitem>
-      <para>
-       Параметр определяет, выбросит ли функция
-       <function>spl_autoload_register</function> исключение,
-       когда не получается зарегистрировать <parameter>callback</parameter>-функцию.
-      </para>
-      <warning>
-       <para>
-        Начиная с PHP 8.0.0 функция игнорирует параметр. Функция выдаст
-        уведомление, если для параметра установили значение &false;.
-        При передаче аргументов недопустимого типа
-        функция <function>spl_autoload_register</function>
-        теперь выбрасывает ошибку <classname>TypeError</classname>.
-       </para>
-      </warning>
-     </listitem>
-    </varlistentry>
-    <varlistentry>
-     <term><parameter>prepend</parameter></term>
-     <listitem>
-      <para>
-       При передаче значения &true; функция <function>spl_autoload_register</function>
-       добавит автозагрузчик в начало, а не в конец очереди автозагрузки.
-      </para>
-     </listitem>
-    </varlistentry>
-   </variablelist>
-  </para>
+  <variablelist>
+   <varlistentry>
+    <term><parameter>callback</parameter></term>
+    <listitem>
+     <simpara>
+      Функция автозагрузки, которую нужно зарегистрировать.
+      Если передать &null;, PHP зарегистрирует стандартный автозагрузчик
+      <function>spl_autoload</function>.
+     </simpara>
+     <methodsynopsis>
+      <type>void</type><methodname><replaceable>callback</replaceable></methodname>
+      <methodparam><type>string</type><parameter>class</parameter></methodparam>
+     </methodsynopsis>
+     <simpara>
+      В параметр <parameter>class</parameter> передаётся полное имя класса
+      без ведущего обратного слеша.
+     </simpara>
+     <simpara>
+      Если функция <parameter>callback</parameter> не может загрузить запрошенный класс,
+      она должна завершиться без исключения, чтобы PHP попробовал следующий
+      зарегистрированный <link linkend="language.oop5.autoload">автозагрузчик</link>.
+      Неперехваченное исключение прерывает очередь автозагрузки.
+     </simpara>
+     <simpara>
+      В автозагрузчиках следует избегать конструкций <literal>include_once</literal>
+      и <literal>require_once</literal>. Они помечают файл как подключённый сразу
+      после открытия, даже если затем возникает ошибка, например если PHP не находит
+      родительский класс. При следующей попытке загрузить класс PHP пропустит файл
+      без предупреждения.
+     </simpara>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>throw</parameter></term>
+    <listitem>
+     <simpara>
+      Параметр определяет, выбрасывает ли функция
+      <function>spl_autoload_register</function> исключение, если не удаётся
+      зарегистрировать переданный автозагрузчик <parameter>callback</parameter>.
+     </simpara>
+     <warning>
+      <simpara>
+       Начиная с PHP 8.0.0 функция игнорирует параметр и выдаёт уведомление,
+       если установлено значение &false;. При недопустимых аргументах
+       <function>spl_autoload_register</function> всегда выбрасывает
+       ошибку <exceptionname>TypeError</exceptionname>.
+      </simpara>
+     </warning>
+    </listitem>
+   </varlistentry>
+   <varlistentry>
+    <term><parameter>prepend</parameter></term>
+    <listitem>
+     <simpara>
+      При передаче значения &true; функция <function>spl_autoload_register</function>
+      добавит автозагрузчик в начало, а не в конец очереди автозагрузки.
+     </simpara>
+    </listitem>
+   </varlistentry>
+  </variablelist>
  </refsect1>
 
  <refsect1 role="returnvalues">
@@ -127,20 +121,11 @@
 
  <refsect1 role="examples">
   &reftitle.examples;
-  <para>
-   <example>
-    <title>
-     Замена функции <function>__autoload</function>
-     функцией <function>spl_autoload_register</function>
-    </title>
-    <programlisting role="php">
+  <example>
+   <title>Регистрация автозагрузчика через <function>spl_autoload_register</function></title>
+   <programlisting role="php">
 <![CDATA[
 <?php
-
-// function __autoload($class)
-// {
-//     include 'classes/' . $class . '.class.php';
-// }
 
 function my_autoloader($class)
 {
@@ -157,14 +142,14 @@ spl_autoload_register(function ($class) {
 
 ?>
 ]]>
-    </programlisting>
-   </example>
-   <example>
-    <title>
-     Пример регистрации функцией <function>spl_autoload_register</function> автозагрузчика,
-     который не загрузил класс
-    </title>
-    <programlisting role="php">
+   </programlisting>
+  </example>
+  <example>
+   <title>
+    Пример регистрации функцией <function>spl_autoload_register</function> автозагрузчика,
+    который не загрузил класс
+   </title>
+   <programlisting role="php">
 <![CDATA[
 <?php
 
@@ -184,20 +169,20 @@ new InexistentClass();
 
 ?>
 ]]>
-    </programlisting>
-    &example.outputs.similar;
-    <screen>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
 <![CDATA[
 [[Foobar\InexistentClass]]
 Fatal error: Class 'Foobar\InexistentClass' not found in ...
 ]]>
-    </screen>
-   </example>
-   <example>
-    <title>
-     Идентификаторы передаются в функцию без ведущего обратного слеша
-    </title>
-    <programlisting role="php">
+   </screen>
+  </example>
+  <example>
+   <title>
+    Идентификаторы передаются в функцию без ведущего обратного слеша
+   </title>
+   <programlisting role="php">
 <![CDATA[
 <?php
 
@@ -212,27 +197,26 @@ class_exists('\\AbsoluteName\\WithNamespace');
 
 ?>
 ]]>
-    </programlisting>
-    &example.outputs;
-    <screen>
+   </programlisting>
+   &example.outputs;
+   <screen>
 <![CDATA[
 string(12) "RelativeName"
 string(26) "RelativeName\WithNamespace"
 string(12) "AbsoluteName"
 string(26) "AbsoluteName\WithNamespace"
 ]]>
-    </screen>
-   </example>
-  </para>
+   </screen>
+  </example>
  </refsect1>
 
  <refsect1 role="seealso">
   &reftitle.seealso;
-  <para>
-   <simplelist>
-    <member><function>__autoload</function></member>
-   </simplelist>
-  </para>
+  <simplelist>
+   <member><function>spl_autoload_unregister</function></member>
+   <member><function>spl_autoload_functions</function></member>
+   <member><function>spl_autoload_call</function></member>
+  </simplelist>
  </refsect1>
 
 </refentry>
