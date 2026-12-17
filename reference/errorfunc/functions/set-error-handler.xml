@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: cbfc5d5d55d682c185583561295462a6d5ca0ea1 Maintainer: tmn Status: ready -->
+<!-- EN-Revision: 27e39cadf15b9dc55c1bd698880a6b23f85f15e9 Maintainer: tmn Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.set-error-handler" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -72,7 +72,7 @@
        При передаче значения &null; пользовательские обработчики
        деактивируются, а ошибки обрабатывает встроенный обработчик.
        Обработчик, который действовал до вызова функции, остаётся в стеке
-       и возвращается функцией <function>restore_error_handler</function>;
+       и его можно восстановить вызовом функции <function>restore_error_handler</function>;
        иначе обработчиком становится callback-функция со следующей сигнатурой:
       </simpara>
       <para>
@@ -80,73 +80,66 @@
         <type>bool</type><methodname><replaceable>handler</replaceable></methodname>
         <methodparam><type>int</type><parameter>errno</parameter></methodparam>
         <methodparam><type>string</type><parameter>errstr</parameter></methodparam>
-        <methodparam choice="opt"><type>string</type><parameter>errfile</parameter></methodparam>
-        <methodparam choice="opt"><type>int</type><parameter>errline</parameter></methodparam>
-        <methodparam choice="opt"><type>array</type><parameter>errcontext</parameter></methodparam>
+        <methodparam><type>string</type><parameter>errfile</parameter></methodparam>
+        <methodparam><type>int</type><parameter>errline</parameter></methodparam>
        </methodsynopsis>
-       <variablelist>
-        <varlistentry>
-         <term><parameter>errno</parameter></term>
-         <listitem>
-          <simpara>
-           В первый параметр — <parameter>errno</parameter> передаётся целое число,
-           которое указывает на уровень ошибки.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errstr</parameter></term>
-         <listitem>
-          <simpara>
-           Во второй параметр — <parameter>errstr</parameter> передаётся строка
-           с сообщением об ошибке.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errfile</parameter></term>
-         <listitem>
-          <simpara>
-           В третий параметр — <parameter>errfile</parameter> передаётся
-           строка с названием файла, в котором возникла ошибка, если параметр
-           определили в функции обратного вызова.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errline</parameter></term>
-         <listitem>
-          <simpara>
-           В четвёртный параметр — <parameter>errline</parameter> передаётся
-           целочисленный номер строки, в которой возникла ошибка, если параметр
-           определили в функции обратного вызова.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errcontext</parameter></term>
-         <listitem>
-          <simpara>
-           В пятый параметр — <parameter>errcontext</parameter> передаётся
-           массив, который указывает на активную таблицу символов в точке,
-           в которой возникла ошибка, если параметр определили в функции обратного вызова.
-           Другими словами, параметр <parameter>errcontext</parameter>
-           будет содержать массив переменных той области действия, в которой возникла ошибка.
-           Контекст ошибки не модифицируют в пользовательском обработчике ошибок,
-           чтобы при возврате управления сохранить согласованность данных.
-          </simpara>
-          <warning xmlns="http://docbook.org/ns/docbook">
-           <simpara>
-            С PHP 7.2.0 параметр <emphasis>УСТАРЕЛ</emphasis>,
-            а в PHP 8.0.0 параметр <emphasis>УДАЛИЛИ</emphasis>. Обработчик выдаст ошибку
-            "too few arguments", если в callback-функции параметр определили,
-            но не установили значение по умолчанию.
-           </simpara>
-          </warning>
-         </listitem>
-        </varlistentry>
-       </variablelist>
       </para>
+      <simpara>
+       Начиная с PHP 8.0.0, обработчик получает четыре аргумента.
+       В пользовательском обработчике можно опустить параметры, которые он не использует.
+       Аргументы всё равно доступны через функцию <function>func_get_args</function>.
+      </simpara>
+      <variablelist>
+       <varlistentry>
+        <term><parameter>errno</parameter></term>
+        <listitem>
+         <simpara>
+          Первый аргумент, <parameter>errno</parameter>, содержит уровень ошибки в виде целого числа.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errstr</parameter></term>
+        <listitem>
+         <simpara>
+          Второй аргумент, <parameter>errstr</parameter>, содержит сообщение об ошибке в виде строки.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errfile</parameter></term>
+        <listitem>
+         <simpara>
+          Третий аргумент содержит имя файла, в котором возникла ошибка.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errline</parameter></term>
+        <listitem>
+         <simpara>
+          Четвёртый аргумент содержит номер строки, на которой возникла ошибка.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errcontext</parameter></term>
+        <listitem>
+         <simpara>
+          До PHP 8.0.0 пятый параметр, <parameter>errcontext</parameter>, мог принимать массив
+          переменных из области видимости, в которой возникла ошибка.
+          Пользовательскому обработчику запрещалось изменять контекст ошибки.
+         </simpara>
+         <warning xmlns="http://docbook.org/ns/docbook">
+          <simpara>
+           Параметр <emphasis>устарел</emphasis> в PHP 7.2.0 и <emphasis>удалён</emphasis> в PHP 8.0.0.
+           Если объявить этот параметр без значения по умолчанию, при вызове обработчика
+           возникнет ошибка «too few arguments».
+          </simpara>
+         </warning>
+        </listitem>
+       </varlistentry>
+      </variablelist>
       <para>
        При возврате из функции значения &false; управление передаётся стандартному
        обработчику ошибок.
@@ -173,11 +166,19 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   Функция возвращает предыдущий обработчик ошибок как значение с типом <type>callable</type>,
-   если такой обработчик определили, или значение &null;, если за текущую обработку
-   ошибок отвечает встроенный обработчик.
-  </para>
+  <simpara>
+   Функция возвращает предыдущий обработчик ошибок в виде исходного значения,
+   которое передавали в функцию <function>set_error_handler</function> при регистрации.
+   Если действует встроенный обработчик, функция возвращает &null;.
+  </simpara>
+  <note>
+   <simpara>
+    Возвращаемое значение не всегда можно вызвать из области видимости, в которой его получили.
+    Например, массив (<type>array</type>) со ссылкой на закрытый метод соответствует
+    типу <type>callable</type> внутри класса, где установили обработчик,
+    но за пределами класса этот метод недоступен.
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="changelog">
