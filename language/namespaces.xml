@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: ee1ce6a0e1875b6851274f8c373ca2bd48630fa0 Maintainer: mch Status: ready -->
+<!-- EN-Revision: 1741bfb053c9e39e913f504c476957181662edc1 Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <chapter xml:id="language.namespaces" xmlns="http://docbook.org/ns/docbook"
 version="1.1" annotations="interactive">
@@ -45,34 +45,40 @@ version="1.1" annotations="interactive">
    </orderedlist>
   </para>
   <simpara>
-   Пространства имён в PHP помогают группировать логически связанные
-   классы, интерфейсы, функции и константы.
+   Пространства имён объединяют логически связанные классы, интерфейсы,
+   функции и константы. Пример показывает, как PHP разрешает имена внутри пространства имён.
   </simpara>
   <example>
-   <title>Пример синтаксиса с пространством имён</title>
+   <title>Пример использования имён внутри пространства имён</title>
    <programlisting role="php">
 <![CDATA[
 <?php
-
-namespace my\name; // Смотрите раздел «Определение пространств имён»
+// Определяем класс, функцию и константу в пространстве имён my\name.
+namespace my\name;
 
 class MyClass {}
 function myfunction() {}
 const MYCONST = 1;
 
-$a = new MyClass;
-print $a::class . "\n";
-$c = new \my\name\MyClass; // Смотрите раздел «Глобальное пространство»
-print $c::class . "\n";
+// Здесь имя MyClass без префикса обозначает класс my\name\MyClass.
+$local = new MyClass;
+print $local::class . "\n";
 
-$a = strlen('hi'); // Смотрите раздел «Пространства имён: возврат
-                   // к глобальному пространству для функций и констант»
-print $a . "\n";
+// Обратный слеш в начале имени указывает на абсолютное имя.
+// Создаём ещё один экземпляр того же класса.
+$fullyQualified = new \my\name\MyClass;
+print $fullyQualified::class . "\n";
 
-$d = namespace\MYCONST; // Смотрите раздел «Ключевое слово namespace и магическая константа __NAMESPACE__»
-print $d . "\n";
-$d = __NAMESPACE__ . '\MYCONST';
-echo constant($d); // Смотрите раздел «Пространства имён и динамические особенности языка»
+// Функцию my\name\strlen() не определили, поэтому PHP вызывает глобальную функцию strlen().
+$length = strlen('hi');
+print $length . "\n";
+
+// Ключевое слово namespace указывает на текущее пространство имён.
+print namespace\MYCONST . "\n";
+
+// Обращаемся к той же константе по имени, которое составили с помощью __NAMESPACE__.
+$constantName = __NAMESPACE__ . '\MYCONST';
+echo constant($constantName);
 ]]>
    </programlisting>
   </example>
@@ -656,6 +662,13 @@ $b = namespace\CONSTANT; // Присваивает значение конста
    PHP умеет создавать псевдонимы или импортировать константы,
    функции, классы, интерфейсы, трейты, перечисления и пространства имён.
   </para>
+  <simpara>
+   При импорте PHP только создаёт псевдоним имени и не загружает файлы.
+   Чтобы определить импортируемые классы, функции и константы, подключают файлы
+   с соответствующими объявлениями. Для классов также доступна
+   <link linkend="language.oop5.autoload">автозагрузка</link>.
+   Поэтому примеры из раздела нельзя запустить отдельно.
+  </simpara>
   <para>
    Псевдоним имени создают через ключевое слово <literal>use</literal>.
    Вот пример, который показывает 5 типов импорта:
