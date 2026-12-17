@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 1ebafd8a44786824396f95102576426462835869 Maintainer: mch Status: ready -->
+<!-- EN-Revision: ad97bf6d221712948bc50cac3e0b1d2c4a052cf4 Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.ob-get-status" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,8 +14,8 @@
    <methodparam choice="opt"><type>bool</type><parameter>full_status</parameter><initializer>&false;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Функция <function>ob_get_status</function> возвращает информацию о состоянии буфера верхнего уровня
-   или на всех уровнях активных буферов, если параметр <parameter>full_status</parameter> установлен в &true;.
+   Функция <function>ob_get_status</function> возвращает информацию о состоянии буфера вывода на верхнем уровне,
+   а при передаче в параметр <parameter>full_status</parameter> значения &true; — о буферах вывода на всех уровнях.
   </para>
  </refsect1>
 
@@ -27,8 +27,8 @@
      <term><parameter>full_status</parameter></term>
      <listitem>
       <para>
-       Если &true;, то вернёт все уровни активных буферов. Если &false; или
-       не установлен, то вернёт статус только самого верхнего уровня.
+       При установке значения &true; функция возвращает информацию о буферах вывода на всех уровнях,
+       а при &false; или пропуске параметра — о буфере вывода только на верхнем уровне.
       </para>
      </listitem>
     </varlistentry>
@@ -39,18 +39,17 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Если параметр <parameter>full_status</parameter> опущен или равен &false;,
-   возвращает простой массив с информацией о статусе активного уровня вывода.
+   При пропуске параметра <parameter>full_status</parameter> или передаче значения &false;
+   функция возвращает одноуровневый ассоциативный массив с информацией о состоянии текущего буфера вывода.
   </para>
   <para>
-   Если параметр <parameter>full_status</parameter> равен &true;,
-   возвращает массив с одним элементом для каждого активного уровня буфера вывода.
-   Уровень вывода будет указан как ключ верхнего уровня массива
-   и каждый элемент массива сам будет другим массивом
-   с информацией о статусе одного активного уровня вывода.
+   При передаче в параметр <parameter>full_status</parameter> значения &true;
+   функция возвращает массив, в котором каждый элемент содержит информацию о состоянии буфера вывода на отдельном уровне:
+   ключи на первом уровне массива совпадают с уровнями вывода,
+   а значения содержат массивы с информацией о состоянии.
   </para>
   <para>
-   Возвращает пустой массив, если буферизация вывода не была включена.
+   Функция возвращает пустой массив, если буферизацию вывода не включали.
   </para>
   <para>
    <segmentedlist>
@@ -59,84 +58,109 @@
     <seglistitem>
      <seg>name</seg>
      <seg>
-      Имя активного обработчика вывода (подробнее об этом рассказано
-      в описании возвращаемых значений функции <function>ob_list_handlers</function>).
+      Название активного обработчика вывода; см. подробнее
+      в описании возвращаемых значений функции <function>ob_list_handlers</function>
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>type</seg>
      <seg>
-      <literal>0</literal> (внутренний обработчик)
-      или <literal>1</literal> (предоставленный пользователем обработчик)
+      Тип обработчика вывода: <literal>0</literal> для внутреннего обработчика
+      или <literal>1</literal> для пользовательского
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>flags</seg>
      <seg>
-      Битовая маска флагов, заданных в функции <function>ob_start</function>,
-      тип обработчика вывода (см. выше)
-      и статус процесса буферизации
-      (константы <link linkend="outcontrol.constants.flags-returned-by-handler">
-       <constant>PHP_OUTPUT_HANDLER_<replaceable>*</replaceable></constant>
-      </link>).
-      Если обработчик успешно обработал буфер и не вернул &false;,
-      будут установлены значения констант
+      Битовая маска из флагов, которые установили функцией <function>ob_start</function>,
+      типа обработчика вывода
+      и статуса процесса буферизации —
+      констант семейства
+      <link linkend="outcontrol.constants.flags-returned-by-handler"><constant>PHP_OUTPUT_HANDLER_<replaceable>*</replaceable></constant></link>.
+      К битовой маске добавятся флаги <constant>PHP_OUTPUT_HANDLER_STARTED</constant>
+      и <constant>PHP_OUTPUT_HANDLER_PROCESSED</constant>,
+      если обработчик успешно обработал буфер и не вернул &false;,
+      или флаги
       <constant>PHP_OUTPUT_HANDLER_STARTED</constant>
-      и <constant>PHP_OUTPUT_HANDLER_PROCESSED</constant>.
-      Если обработчик не смог обработать буфер или вернул &false;,
-      будут установлены значения констант
-      <constant>PHP_OUTPUT_HANDLER_STARTED</constant>
-      и <constant>PHP_OUTPUT_HANDLER_DISABLED</constant>.
+      и <constant>PHP_OUTPUT_HANDLER_DISABLED</constant>,
+      если при обработке буфера возникла ошибка или обработчик вернул &false;.
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>level</seg>
      <seg>
-      Уровень вложенности вывода (начинается с нуля).
-      Заметьте, что значение, возвращаемое функцией <function>ob_get_level</function>
-      для того же уровня, больше на единицу.
-      Первый уровень для функции <function>ob_get_status</function> — это <literal>0</literal>,
-      а для функции <function>ob_get_level</function> — это <literal>1</literal>.
+      Уровень вложенности вывода; отсчёт начинается с нуля.
+      Для аналогичного уровня функция <function>ob_get_level</function>
+      возвращает значение на единицу больше:
+      первый уровень для функции <function>ob_get_status</function> — <literal>0</literal>,
+      а для функции <function>ob_get_level</function> — <literal>1</literal>.
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>chunk_size</seg>
      <seg>
-      Размер части в байтах. Значение, устанавленное в функции <function>ob_start</function>,
-      или значение настройки
+      Размер части в байтах. Значение, которое установили функцией <function>ob_start</function>,
+      или значение директивы
       <link linkend="ini.output-buffering">output_buffering</link>,
-      если она включена и её значение установлено как целое положительное число.
+      если директиву включили и установили целочисленное положительное число.
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>buffer_size</seg>
      <seg>
-      Текущий выделенный размер буфера вывода в байтах.
-      Размер начинается с <literal>16384</literal> байтов при стандартном значении
-      параметра <parameter>chunk_size</parameter> либо со значения параметра
-      <parameter>chunk_size</parameter>, округлённого вверх до кратного
-      <literal>4096</literal>, когда параметр указали, и растёт кратно
-      <literal>4096</literal> по мере буферизации вывода.
-      Это не объём данных в буфере — его показывает элемент
-      <literal>buffer_used</literal>.
+      Текущий размер памяти в байтах, которую ядро выделило под буфер вывода.
+      Начальный размер составляет <literal>16 384</literal> байта,
+      если для параметра <parameter>chunk_size</parameter>
+      функции <function>ob_start</function> оставили значение по умолчанию,
+      либо равен значению <parameter>chunk_size</parameter>, округлённому вверх до ближайшего кратного
+      <literal>4096</literal> числа, если параметр задали явно.
+      По мере буферизации вывода размер увеличивается шагами по <literal>4096</literal> байтов.
+      Значение не отражает объём данных в буфере; см. описание элемента <literal>buffer_used</literal>
      </seg>
     </seglistitem>
     <seglistitem>
      <seg>buffer_used</seg>
      <seg>
-      Размер данных буфера вывода в байтах
-      (то же, что и возвращаемое функцией <function>ob_get_length</function> целочисленное значение).
+      Размер данных в буфере вывода в байтах.
+      Размер совпадает с целочисленным значением, которое возвращает функция <function>ob_get_length</function>
      </seg>
     </seglistitem>
    </segmentedlist>
   </para>
  </refsect1>
 
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       При передаче в параметр <parameter>chunk_size</parameter>
+       значения <literal>1</literal> начальное значение
+       элемента <literal>buffer_size</literal> теперь составляет <literal>4096</literal>
+       вместо <literal>16 384</literal>. При передаче значения, кратного
+       <literal>4096</literal>, элемент <literal>buffer_size</literal> теперь получает
+       переданное значение, а не увеличенное на <literal>4096</literal> байтов.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
    <example>
-    <title>Массив, который будет возвращён, если значение параметра <parameter>full_status</parameter> равно &false;</title>
+    <title>Массив, который возвращает функция, если значение параметра <parameter>full_status</parameter> равно &false;</title>
     <screen>
 <![CDATA[
 Array
@@ -144,7 +168,7 @@ Array
     [name] => URL-Rewriter
     [type] => 0
     [flags] => 112
-    [level] => 2
+    [level] => 1
     [chunk_size] => 0
     [buffer_size] => 16384
     [buffer_used] => 1024
@@ -155,7 +179,7 @@ Array
   </para>
   <para>
    <example>
-    <title>Массив, который будет возвращён, если значение параметра <parameter>full_status</parameter> равно &true;</title>
+    <title>Массив, который возвращает функция, если значение параметра <parameter>full_status</parameter> равно &true;</title>
     <screen>
 <![CDATA[
 Array
@@ -165,7 +189,7 @@ Array
             [name] => default output handler
             [type] => 0
             [flags] => 112
-            [level] => 1
+            [level] => 0
             [chunk_size] => 0
             [buffer_size] => 16384
             [buffer_used] => 2048
@@ -176,7 +200,7 @@ Array
             [name] => URL-Rewriter
             [type] => 0
             [flags] => 112
-            [level] => 2
+            [level] => 1
             [chunk_size] => 0
             [buffer_size] => 16384
             [buffer_used] => 1024
