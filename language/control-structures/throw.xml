@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 6b099f8dcc7a8f4a6863a6149d7cd97c7f43c470 Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<sect1 xml:id="control-structures.throw" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>throw</title>
+ <?phpdoc print-version-for="throw"?>
+ <simpara>
+  Ключевое слово &throw; относится к выражениям, работает в контексте выражений
+  и принимает объект <exceptionname>Throwable</exceptionname> как аргумент.
+ </simpara>
+ <caution>
+  <simpara>
+   До PHP 8.0.0 ключевое слово &throw; относилось к инструкциям, а не выражениям.
+  </simpara>
+ </caution>
+ <para>
+  Попытка выбросить через &throw; объект, в классе которого не реализовали интерфейс <exceptionname>Throwable</exceptionname>,
+  выбрасывает ошибку <exceptionname>Error</exceptionname>.
+  PHP не поддерживает прямую реализацию интерфейса <exceptionname>Throwable</exceptionname> пользовательскими классами,
+  поэтому классы пользовательских ошибок или исключений расширяют
+  класс <exceptionname>Error</exceptionname> или <exceptionname>Exception</exceptionname>,
+  или их подкласс.
+  <example>
+   <title>Попытка выбросить объект, класс которого не реализует интерфейс <exceptionname>Throwable</exceptionname></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+throw new class {};
+
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+PHP Fatal error:  Uncaught Error: Cannot throw objects that do not implement Throwable in Command line code:1
+Stack trace:
+#0 {main}
+]]>
+   </screen>
+  </example>
+ </para>
+
+ <simpara>
+  После срабатывания &throw; стандартный ход выполнения скрипта прерывается, а стек вызовов
+  раскручивается, пока объект не попадёт в блок &catch; или не достигнет глобальной
+  области видимости. Движок выполнит каждый блок &finally;, который встретит по пути.
+  При достижении глобальной области видимости объект передаётся в пользовательский обработчик исключений,
+  если обработчик зарегистрировали функцией <function>set_exception_handler</function>,
+  и как только обработчик возвращает управление движку, работа скрипта прерывается. Иначе программа завершается с фатальной ошибкой,
+  которая включает трассировку стека с указанием места генерации
+  ошибки или исключения <exceptionname>Throwable</exceptionname>.
+ </simpara>
+ <example>
+  <title>Генерация исключения в глобальной области видимости</title>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+echo "До исключения\n";
+throw new Exception('Остановка выполнения');
+echo "После исключения\n";
+
+]]>
+  </programlisting>
+  &example.outputs.similar;
+  <screen>
+<![CDATA[
+До исключения
+PHP Fatal error:  Uncaught Exception: Остановка выполнения in Command line code:2
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 2
+]]>
+  </screen>
+ </example>
+ <example>
+  <title>Генерация исключения внутри функции</title>
+  <programlisting role="php">
+   <![CDATA[
+<?php
+
+function foo() {
+    echo "До исключения\n";
+    throw new Exception('Остановка выполнения');
+    echo "После исключения\n";
+}
+
+foo();
+
+]]>
+  </programlisting>
+  &example.outputs.similar;
+  <screen>
+<![CDATA[
+До исключения
+PHP Fatal error:  Uncaught Exception: Остановка выполнения in Command line code:3
+Stack trace:
+#0 Command line code(7): foo()
+#1 {main}
+  thrown in Command line code on line 3
+]]>
+  </screen>
+ </example>
+
+ <simpara>
+  Как выражение &throw; совместимо с другими выражениями
+  и ответвляет выполнение, если результат другого выражения не проходит проверку условия.
+ </simpara>
+ <example>
+  <title>Выражение throw</title>
+  <simpara>Ключевое слово стало выражением только с PHP 8.0.0.</simpara>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+function test() {
+    do_something_risky() or throw new Exception('Операция не удалась');
+}
+
+function do_something_risky() {
+    return false; // Имитация сбоя
+}
+
+try {
+    test();
+} catch (Exception $e) {
+    print $e->getMessage();
+}
+
+]]>
+  </programlisting>
+  &example.outputs;
+  <screen>
+<![CDATA[
+Операция не удалась
+]]>
+  </screen>
+ </example>
+
+ <simpara>
+  Выброшенный объект <exceptionname>Throwable</exceptionname> обрабатывают
+  в блоке <link linkend="control-structures.try-catch">try-catch</link>.
+  Дополнительные сведения приводит раздел
+  <link linkend="language.error-handling.throwable">об обработке ошибок</link>.
+ </simpara>
+</sect1>

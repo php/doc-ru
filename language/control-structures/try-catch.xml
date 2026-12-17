@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 6b099f8dcc7a8f4a6863a6149d7cd97c7f43c470 Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<sect1 xml:id="control-structures.try-catch" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>try...catch</title>
+ <sect2 xml:id="control-structures.try" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>try</title>
+  <?phpdoc print-version-for="try"?>
+  <simpara>
+   Блок &try; ограничивает участок кода, в котором вероятна генерация
+   ошибок или исключений <exceptionname>Throwable</exceptionname>, которые требуется обработать.
+   После блока &try; <emphasis>обязательно</emphasis> записывают хотя бы один
+   блок &catch; или &finally;.
+  </simpara>
+  <simpara>
+   При генерации выражением &throw; ошибки или исключения <exceptionname>Throwable</exceptionname> в блоке &try;
+   PHP ищет первый блок &catch;, который соответствует выброшенному типу, чтобы обработать ошибку или исключение,
+   а если не находит, стек вызовов раскручивается до первого
+   совпавшего блока &catch; или до глобальной области видимости.
+   Затем неперехваченный объект передаётся в пользовательский обработчик исключений, если такой зарегистрировали
+   функцией <function>set_exception_handler</function>;
+   иначе скрипт прерывает работу с фатальной ошибкой.
+  </simpara>
+ </sect2>
+ <sect2 xml:id="control-structures.catch" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <title>catch</title>
+  <?phpdoc print-version-for="catch"?>
+  <simpara>
+   Блок &catch; определяет порядок реакции на выброшенную ошибку или исключение <exceptionname>Throwable</exceptionname>.
+   В объявлении блока указывают отдельный подтип класса <exceptionname>Throwable</exceptionname>,
+   чаще <exceptionname>Exception</exceptionname>, или объединение подтипов для обработки,
+   и необязательную переменную, которой присваивается объект ошибки или исключения.
+  </simpara>
+  <simpara>
+   Ошибку или исключение обработает первый блок &catch;,
+   который совпадёт с классом выброшенного объекта <exceptionname>Throwable</exceptionname>.
+   Стандартное выполнение программы продолжится после блока &catch; без входа в другие блоки &catch;,
+   даже если выброшенный тип соответствует ожидаемым типам остальных блоков.
+  </simpara>
+  <note>
+   <simpara>
+    Ошибки <exceptionname>Error</exceptionname> перехватывают <emphasis>только</emphasis> в целях
+    поиска программных ошибок, которые требуется исправить, а не для управления поведением приложения.
+   </simpara>
+  </note>
+  <example>
+   <title>Перехват исключения</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    throw new Exception('Исключение из правил');
+} catch (Exception $e) {
+    echo 'Блок catch перехватил исключение: ', $e->getMessage(), "\n";
+}
+
+// Продолжение выполнения программы
+echo "Привет, мир!\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Блок catch перехватил исключение: Исключение из правил
+Привет, мир!
+]]>
+   </screen>
+  </example>
+
+  <simpara>
+   Начиная с PHP 7.1.0 объявление &catch; поддерживает объединение
+   подтипов <exceptionname>Throwable</exceptionname>, которое обрабатывает блок; типы указывают через символ <literal>|</literal>.
+   Объединение подтипов помогает одинаково обрабатывать
+   исключения из разных иерархий классов.
+  </simpara>
+  <example>
+   <title>Перехват и обработка объединения типов</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+class MyException extends Exception {}
+
+class MyOtherException extends Exception {}
+
+class Test
+{
+    public function testing()
+    {
+        try {
+            throw new MyException();
+        } catch (MyException | MyOtherException $e) {
+            var_dump(get_class($e));
+        }
+    }
+}
+
+$foo = new Test();
+$foo->testing();
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(11) "MyException"
+]]>
+   </screen>
+  </example>
+
+  <simpara>
+   Для обработки каждого подтипа <exceptionname>Throwable</exceptionname>
+   записывают отдельный блок &catch;.
+  </simpara>
+  <example>
+   <title>Отдельный блок catch для каждого типа исключения</title>
+   <programlisting role="php" annotations="non-interactive">
+<![CDATA[
+<?php
+
+try {
+    do_something_io_related();
+} catch (FileNotFoundException $e) {
+    // Блок перехватывает только исключения FileNotFoundException и обрабатывает одним способом
+} catch (MissingPermissionException $e) {
+    // Блок перехватывает только исключения MissingPermissionException и обрабатывает другим способом
+}
+
+]]>
+   </programlisting>
+  </example>
+
+  <simpara>
+   Ключевое слово &throw; внутри блока &catch; выбрасывает новый объект <exceptionname>Throwable</exceptionname> или пробрасывает перехваченный объект дальше.
+  </simpara>
+  <example>
+   <title>Вложенные исключения</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+class MyException extends Exception {}
+
+class Test
+{
+    public function testing()
+    {
+        try {
+            try {
+                throw new MyException('Эврика!');
+            } catch (MyException $e) {
+                // Пробрасываем перехваченный объект дальше
+                throw $e;
+            }
+        } catch (Exception $e) {
+            var_dump($e->getMessage());
+        }
+    }
+}
+
+$foo = new Test();
+$foo->testing();
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(13) "Эврика!"
+]]>
+   </screen>
+  </example>
+  <caution>
+   <simpara>
+    Следующий блок &catch; не перехватывает объект, который выбросили внутри предыдущего блока &catch;.
+   </simpara>
+   <example>
+    <title>Последовательные блоки catch</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class A extends Exception {}
+class B extends Exception {}
+
+try {
+    throw new A();
+} catch (A $e) {
+    throw new B();
+} catch (B) {
+    echo 'Привет!';
+}
+
+]]>
+    </programlisting>
+    &example.outputs.similar;
+    <screen>
+<![CDATA[
+Fatal error: Uncaught B in /in/K8Tl9:9
+Stack trace:
+#0 {main}
+  thrown in /in/K8Tl9 on line 9
+]]>
+    </screen>
+   </example>
+  </caution>
+
+  <simpara>
+   Начиная с PHP 8.0.0 разрешается не указывать переменную для перехваченного
+   объекта <exceptionname>Throwable</exceptionname>.
+   При пропуске переменной блок &catch; по-прежнему выполняется,
+   но не получает доступ к выброшенному объекту.
+  </simpara>
+  <example>
+   <title>Пропуск переменной для перехваченного объекта</title>
+   <simpara>Пропуск переменной поддерживается только с PHP 8.0.0.</simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+class SpecificException extends Exception {}
+
+function test()
+{
+    throw new SpecificException('Ой!');
+}
+
+try {
+    test();
+} catch (SpecificException) {
+    print "Игнорируем подробности и сообщаем только о факте выброшенного исключения SpecificException.";
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Игнорируем подробности и сообщаем только о факте выброшенного исключения SpecificException.
+]]>
+   </screen>
+  </example>
+  <simpara>
+   Раздел «<link linkend="language.error-handling.throwable">Обработка ошибок</link>»
+   описывает иерархию классов <exceptionname>Throwable</exceptionname>
+   и рассказывает об определении пользовательских исключений.
+  </simpara>
+ </sect2>
+</sect1>

@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 6b099f8dcc7a8f4a6863a6149d7cd97c7f43c470 Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<chapter xml:id="language.error-handling" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="interactive">
+ <title>Обработка ошибок</title>
+ <simpara>
+  Ошибки — неотъемлемая часть разработки и жизненного цикла приложения.
+  Страница описывает способы сообщения об ошибках и механизмы обработки ошибок.
+ </simpara>
+ <para>
+  В PHP предусмотрели два механизма сообщения об ошибках:
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     Ошибки интерфейса <exceptionname>Throwable</exceptionname>, которые разделяются
+     на иерархию классов <exceptionname>Error</exceptionname> для обозначения непреднамеренных <emphasis>программных</emphasis> ошибок
+     и иерархию классов <exceptionname>Exception</exceptionname> для <emphasis>предсказуемых</emphasis> ошибок, предусмотренных архитектурой приложения.
+     Ошибки обоих типов выбрасывают
+     ключевым словом &throw; и перехватывают ключевым словом &catch;.
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     Диагностические ошибки, которые классифицируются
+     <link linkend="errorfunc.constants">по уровням серьёзности</link>.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+ </para>
+
+ <sect1 xml:id="language.error-handling.throwable">
+  <title>Ошибки <exceptionname>Throwable</exceptionname></title>
+  <anchor xml:id="language.exceptions"/>
+  <simpara>
+   Ошибку <exceptionname>Throwable</exceptionname> порождает событие выполнения, которое нарушает
+   стандартный порядок выполнения инструкций. Выброшенная ключевым словом &throw; ошибка
+   <exceptionname>Throwable</exceptionname> раскручивает стек вызовов, пока не попадёт
+   в блок &catch; или не достигнет глобальной области видимости.
+   По пути выполняются блоки &finally;, которые встречаются при раскрутке стека.
+   При регистрации обработчика исключений функцией <function>set_exception_handler</function>
+   неперехваченная ошибка <exceptionname>Throwable</exceptionname> передаётся в пользовательский
+   обработчик; иначе выполнение программы прерывается с фатальной ошибкой.
+  </simpara>
+  <simpara>
+   Ошибку <exceptionname>Throwable</exceptionname> в PHP-коде выбрасывают
+   ключевым словом &throw;.
+  </simpara>
+  <tip>
+   <simpara>
+    <link linkend="intro.spl">Стандартная библиотека PHP</link>
+    содержит набор <link linkend="spl.exceptions">встроенных исключений</link>.
+    Пользовательские исключения создают
+    <link linkend="language.error-handling.throwable.extending">расширением класса Exception</link>.
+   </simpara>
+  </tip>
+  <simpara>
+   Код, который вероятно выбросит ошибку, в PHP оборачивают в блок &try;,
+   чтобы перехватить и обработать ошибку <exceptionname>Throwable</exceptionname>.
+  </simpara>
+  <warning>
+   <simpara>
+    Объекты <exceptionname>Throwable</exceptionname> не поддерживают клонирование.
+    Попытка <link linkend="language.oop5.cloning">клонировать</link> объект
+    <exceptionname>Throwable</exceptionname> выбрасывает ошибку
+    <exceptionname>Error</exceptionname> с сообщением:
+    <literal>Trying to clone an uncloneable object of class <replaceable>ClassName</replaceable></literal>.
+    Ошибка возникает, даже если дочерний класс объявляет метод
+    <link linkend="object.clone">__clone()</link>.
+    См. описание методов <methodname>Exception::__clone</methodname>
+    и <methodname>Error::__clone</methodname>.
+   </simpara>
+  </warning>
+
+  <sect2 xml:id="language.error-handling.throwable.user">
+   <title>Глобальный обработчик исключений</title>
+   <simpara>
+    Функция <function>set_exception_handler</function> добавляет обработчик
+    неперехваченных ошибок и исключений <exceptionname>Throwable</exceptionname>.
+    Работа пользовательского обработчика напоминает обёртывание всего кода в блок &try;-&catch;,
+    но как только обработчик вернёт управление движку,
+    выполнение скрипта завершается.
+   </simpara>
+  </sect2>
+
+  <sect2 xml:id="language.error-handling.throwable.extending">
+   <title>Расширение исключений</title>
+   <simpara>
+    Пользовательское исключение создают путём наследования встроенного
+    класса <exceptionname>Exception</exceptionname>.
+   </simpara>
+   <simpara>
+    При расширении встроенного класса <exceptionname>Exception</exceptionname>
+    в переопределении <link linkend="language.oop5.decon">конструктора</link>
+    добавляют вызов <code>parent::__construct()</code>,
+    чтобы правильно инициализировать данные объекта.
+    Переопределение метода <link linkend="object.tostring">__toString()</link>
+    меняет строковое представление объекта при приведении к строке.
+   </simpara>
+   <example>
+    <title>Расширение класса <exceptionname>Exception</exceptionname></title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+class CustomException extends Exception
+{
+    // Переопределяем конструктор и делаем параметр message обязательным
+    public function __construct($message, $code = 0, ?Throwable $previous = null) {
+        // Код
+
+        // Правильно инициализируем унаследованные члены класса
+        parent::__construct($message, $code, $previous);
+    }
+
+    // Настраиваем строковое представление объекта
+    public function __toString() {
+        return __CLASS__ . ": [{$this->code}]: {$this->message}\n";
+    }
+
+    public function customFunction() {
+        echo "Функция пользовательского типа исключения\n";
+    }
+}
+
+try {
+    throw new CustomException("Возникла ошибка", 5);
+} catch (CustomException $e) {
+    echo "Перехватили пользовательское исключение\n", $e;
+    $e->customFunction();
+}
+
+]]>
+    </programlisting>
+    &example.outputs;
+    <screen>
+<![CDATA[
+Перехватили пользовательское исключение
+CustomException: [5]: Возникла ошибка
+Функция пользовательского типа исключения
+]]>
+    </screen>
+   </example>
+  </sect2>
+
+  <sect2 xml:id="language.error-handling.throwable.hierarchy">
+   <title>Иерархия типа <exceptionname>Throwable</exceptionname></title>
+
+   <itemizedlist>
+    <listitem>
+     <simpara><exceptionname>Throwable</exceptionname></simpara>
+     <itemizedlist>
+      <listitem>
+       <simpara><exceptionname>Error</exceptionname></simpara>
+       <itemizedlist>
+        <listitem>
+         <simpara><exceptionname>ArithmeticError</exceptionname></simpara>
+         <itemizedlist>
+          <listitem>
+           <simpara><exceptionname>DivisionByZeroError</exceptionname></simpara>
+          </listitem>
+         </itemizedlist>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>AssertionError</exceptionname></simpara>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>CompileError</exceptionname></simpara>
+         <itemizedlist>
+          <listitem>
+           <simpara><exceptionname>ParseError</exceptionname></simpara>
+          </listitem>
+         </itemizedlist>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>TypeError</exceptionname></simpara>
+         <itemizedlist>
+          <listitem>
+           <simpara><exceptionname>ArgumentCountError</exceptionname></simpara>
+          </listitem>
+         </itemizedlist>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>ValueError</exceptionname></simpara>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>UnhandledMatchError</exceptionname></simpara>
+        </listitem>
+        <listitem>
+         <simpara><exceptionname>FiberError</exceptionname></simpara>
+        </listitem>
+       </itemizedlist>
+      </listitem>
+      <listitem>
+       <simpara><exceptionname>Exception</exceptionname></simpara>
+      </listitem>
+     </itemizedlist>
+    </listitem>
+   </itemizedlist>
+
+   <simpara>
+    Класс <exceptionname>Exception</exceptionname> наследуется множеством подклассов,
+    среди которых <link linkend="spl.exceptions">исключения стандартной библиотеки SPL</link>
+    и исключения модулей.
+   </simpara>
+  </sect2>
+ </sect1>
+
+ <sect1 xml:id="language.error-handling.diagnostic">
+  <title>Диагностические ошибки</title>
+  <simpara>
+   Диагностические, или традиционные, ошибки сигнализируют о сбоях, недочётах и устаревших инструкциях в коде.
+   Для анализа сбоев сообщения об ошибках выводят на экран и (или) записывают в журнал.
+   По умолчанию PHP сообщает обо всех диагностических ошибках; до PHP 8.0.0
+   ошибки уровня <constant>E_NOTICE</constant> и <constant>E_DEPRECATED</constant>
+   по умолчанию не выводились.
+  </simpara>
+  <simpara>
+   В отличие от ошибок и исключений <exceptionname>Throwable</exceptionname>,
+   диагностические ошибки <emphasis>не прерывают</emphasis> стандартный поток выполнения,
+   кроме фатальных диагностических ошибок наподобие <constant>E_ERROR</constant>, которые завершают работу скрипта.
+  </simpara>
+  <simpara>
+   Набором отслеживаемых и игнорируемых диагностических ошибок управляют
+   через директиву <link linkend="ini.error-reporting"><parameter>error_reporting</parameter></link> в файле &php.ini;
+   или во время выполнения функцией <function>error_reporting</function>.
+   Часть ошибок возникает ещё до запуска скрипта,
+   поэтому для отслеживания ранних сбоев потребуется настроить директиву.
+  </simpara>
+    <note>
+   <simpara>
+    В среде разработки для директивы
+    <link linkend="ini.error-reporting"><parameter>error_reporting</parameter></link>
+    устанавливают значение <constant>E_ALL</constant>, чтобы отслеживать и исправлять ошибки, о которых сообщает PHP.
+    В производственном окружении уровень детализации понижают
+    до <code>E_ALL &amp; ~E_NOTICE &amp; ~E_DEPRECATED</code>,
+    хотя в проектах часто оставляют уровень <constant>E_ALL</constant>,
+    чтобы вовремя предотвратить критические сбои в работе приложения.
+   </simpara>
+  </note>
+
+  <simpara>
+   Способами оповещения о диагностических ошибках управляют ещё две директивы в файле &php.ini;.
+   Директива <link linkend="ini.display-errors"><parameter>display_errors</parameter></link>
+   определяет, попадут ли сообщения об ошибках в вывод скрипта.
+   В производственном окружении директиву отключают, поскольку в вывод включаются
+   конфиденциальные сведения наподобие паролей баз данных, а при разработке
+   директиву часто включают для немедленного оповещения об ошибках.
+  </simpara>
+
+  <simpara>
+   Кроме вывода ошибок, PHP записывает диагностические сообщения в журнал при включённой
+   директиве <link linkend="ini.log-errors"><parameter>log_errors</parameter></link>.
+   Сообщения записываются в файл или системный журнал, который указали в директиве
+   <link linkend="ini.error-log"><parameter>error_log</parameter></link>.
+   Запись в журнал приносит пользу в производственном окружении,
+   поскольку диагностические сообщения регистрируются по мере возникновения,
+   а по собранным записям формируют отчёты.
+  </simpara>
+  <simpara>
+   Отдельные диагностические сообщения подавляют оператором
+   <literal linkend="language.operators.errorcontrol">@</literal>.
+  </simpara>
+
+  <warning>
+   <simpara>
+    До PHP 8.0.0 оператор подавления скрывал критические диагностические ошибки,
+    которые завершали работу PHP-скрипта.
+   </simpara>
+  </warning>
+
+  <note>
+   <simpara>
+    В новых версиях PHP диагностические ошибки добавляются или удаляются,
+    меняют уровень серьёзности либо переводятся в разряд ошибок и исключений <exceptionname>Throwable</exceptionname>.
+   </simpara>
+  </note>
+
+  <sect2 xml:id="language.error-handling.diagnostic.user">
+   <title>Пользовательский обработчик диагностических ошибок</title>
+
+   <simpara>
+    Стандартный обработчик диагностических ошибок PHP переопределяют
+    пользовательским, если встроенного механизма недостаточно;
+    пользовательский обработчик ошибок регистрируют функцией <function>set_error_handler</function>.
+    Отдельные ошибки наподобие <constant>E_ERROR</constant> и <constant>E_PARSE</constant>
+    невозможно обработать пользовательской функцией; полный список приводит описание
+    функции <function>set_error_handler</function>.
+    Остальные ошибки обработчик записывает в журнал, показывает пользователю на странице с ошибкой,
+    отправляет уведомление по электронной почте
+    или обрабатывает другим способом.
+   </simpara>
+
+   <simpara>
+    Ещё один распространённый приём — перевод диагностических ошибок в исключения
+    <link linkend="class.errorexception">ErrorException</link>.
+   </simpara>
+   <example>
+    <title>Перевод диагностических ошибок в разряд исключений</title>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+function exceptions_error_handler($severity, $message, $filename, $lineno)
+{
+    if (error_reporting() & $severity) {
+        throw new ErrorException($message, 0, $severity, $filename, $lineno);
+    }
+}
+
+set_error_handler('exceptions_error_handler');
+
+]]>
+    </programlisting>
+    <note>
+     <simpara>
+      Оператор <literal linkend="language.operators.errorcontrol">@</literal>
+      не подавит диагностическую ошибку, если пользовательский обработчик выбросит исключение
+      без проверки, входит ли уровень серьёзности
+      в текущий список отслеживаемых диагностических ошибок.
+      <!-- TODO: add an example? -->
+     </simpara>
+    </note>
+   </example>
+  </sect2>
+
+  <sect2 role="changelog">
+   &reftitle.changelog;
+   <informaltable>
+    <tgroup cols="2">
+     <thead>
+      <row>
+       <entry>&Version;</entry>
+       <entry>&Description;</entry>
+      </row>
+     </thead>
+     <tbody>
+      <row>
+       <entry>8.5.0</entry>
+       <entry>
+        Сообщения о фатальных ошибках наподобие превышения максимума времени выполнения скрипта
+        теперь включают трассировку стека.
+       </entry>
+      </row>
+     </tbody>
+    </tgroup>
+   </informaltable>
+  </sect2>
+ </sect1>
+</chapter>

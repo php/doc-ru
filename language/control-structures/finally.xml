@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 43127142d0d96b6a49d4bdcc6ca1a72d0e55b7a0 Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<sect1 xml:id="control-structures.finally" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>finally</title>
+ <?phpdoc print-version-for="finally"?>
+ <simpara>
+  Блок &finally; указывают после или вместо блоков &catch;.
+  Код внутри блока &finally; выполняется после блоков &try; и &catch;,
+  даже при встрече с инструкцией &return; или &yield;,
+  неперехвате ошибки или исключения <exceptionname>Throwable</exceptionname> либо пробросе дальше по стеку.
+  Код выполняется до возобновления стандартного потока выполнения программы.
+  Единственное исключение — аварийное завершение скрипта,
+  которое спровоцировал вызов функции <function>exit</function>, фатальная ошибка,
+  например, из-за превышения предельного времени выполнения скрипта, или другой критический сбой.
+ </simpara>
+ <example>
+  <title>Обработка ошибок и исключений <exceptionname>Throwable</exceptionname> с блоком &finally;</title>
+  <programlisting role="php">
+<![CDATA[
+<?php
+
+function inverse($x)
+{
+    return 1 / $x;
+}
+
+try {
+    echo inverse(5) . "\n";
+} catch (DivisionByZeroError $e) {
+    echo 'Перехвачена ошибка: ', $e->getMessage(), "\n";
+} finally {
+    echo "Первый блок finally.\n";
+}
+
+try {
+    echo inverse(0) . "\n";
+} catch (DivisionByZeroError $e) {
+    echo 'Перехвачена ошибка: ', $e->getMessage(), "\n";
+} finally {
+    echo "Второй блок finally.\n";
+}
+
+// Выполнение продолжается
+echo "Привет, мир!\n";
+
+]]>
+  </programlisting>
+  &example.outputs.8;
+  <screen>
+<![CDATA[
+0.2
+Первый блок finally.
+Перехвачена ошибка: Division by zero
+Второй блок finally.
+Привет, мир!
+]]>
+  </screen>
+ </example>
+
+ <simpara>
+  При раскрутке стека вызовов после выброса ошибки или исключения <exceptionname>Throwable</exceptionname>
+  выполняется каждый блок &finally;, который встретился на пути;
+  вложенные блоки &finally; выполняются, даже если
+  ошибку или исключение <exceptionname>Throwable</exceptionname> не перехватил соседний
+  блок &catch;.
+ </simpara>
+ <example>
+  <title>Выполнение блоков &finally;</title>
+  <programlisting role="php">
+   <![CDATA[
+<?php
+
+try {
+    try {
+        throw new Exception();
+    } finally {
+        echo "Внутренний блок finally\n";
+    }
+} catch (Exception $e) {
+} finally {
+    echo "Внешний блок finally\n";
+}
+
+]]>
+  </programlisting>
+  &example.outputs;
+  <screen>
+<![CDATA[
+Внутренний блок finally
+Внешний блок finally
+]]>
+  </screen>
+ </example>
+
+ <sect2>
+  <title>Взаимодействие между блоком &finally; и инструкцией &return;</title>
+  <simpara>
+   Блок &finally; и инструкция &return; тесно связаны.
+   Блок &finally; выполняется, даже если внутри блока &try; или &catch;
+   встречается инструкция &return;. Выражение в &return; вычисляется,
+   но функция или метод вернёт результат после выполнения
+   блока &finally;, и если в блоке &finally; встречается инструкция &return;,
+   функция или метод возвращает значение из блока &finally;.
+  </simpara>
+  <example>
+   <title>Взаимодействие инструкции &return; в блоке &finally; и предыдущей инструкции &return;</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+function testReturnTry()
+{
+    try {
+        echo 'Вывод внутри блока try', "\n";
+        return 'Возврат результата из блока try';
+    } finally {
+        echo 'Вывод внутри блока finally', "\n";
+        return 'Возврат результата из блока finally';
+    }
+}
+
+function testReturnCatch()
+{
+    try {
+        throw new Exception('foo');
+    } catch (Exception $e) {
+        echo 'Вывод внутри блока catch', "\n";
+        return 'Возврат результата из блока catch';
+    } finally {
+        echo 'Вывод внутри блока finally', "\n";
+        return 'Возврат результата из блока finally';
+    }
+}
+
+echo testReturnTry(), "\n";
+echo testReturnCatch(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Вывод внутри блока try
+Вывод внутри блока finally
+Возврат результата из блока finally
+Вывод внутри блока catch
+Вывод внутри блока finally
+Возврат результата из блока finally
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Взаимодействие блока &finally; и инструкции &return;</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+function testReturnTry() {
+    try {
+        return 'Возврат результата из блока try';
+    } finally {
+        echo 'Вывод в блоке finally ';
+    }
+}
+
+function testReturnCatch() {
+    try {
+        throw new Exception('foo');
+    } catch (Exception $e) {
+        return 'Возврат результата из блока catch';
+    } finally {
+        echo 'Вывод в блоке finally ';
+    }
+}
+
+echo testReturnTry(), "\n";
+echo testReturnCatch(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Вывод в блоке finally Возврат результата из блока try
+Вывод в блоке finally Возврат результата из блока catch
+]]>
+   </screen>
+  </example>
+  <simpara>
+   Инструкция &return; в блоке &finally; отбрасывает исключения,
+   которые дошли до выполнения блока &finally;:
+   неперехваченное исключение из блока &try;,
+   либо исключение, которое выбросили или пробросили дальше в блоке &catch;.
+   Ошибка не выдаётся, а функция возвращает значение
+   из блока &finally;, как будто исключение не выбрасывалось.
+  </simpara>
+  <example>
+   <title>Инструкция &return; в блоке &finally; отбрасывает проброшенное исключение</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+function process()
+{
+    try {
+        throw new Exception('Текст исходного исключения');
+    } catch (Exception $e) {
+        echo 'Перехвачено исключение: ', $e->getMessage(), "\n";
+        throw $e;
+    } finally {
+        echo 'Вывод в блоке finally', "\n";
+        return 'Возврат результата из блока finally';
+    }
+}
+
+try {
+    echo process(), "\n";
+} catch (Exception $e) {
+    echo 'Выполнение не дойдёт до этой строки', "\n";
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Перехвачено исключение: Текст исходного исключения
+Вывод в блоке finally
+Возврат результата из блока finally
+]]>
+   </screen>
+  </example>
+  <simpara>
+   В отличие от инструкции &return;, выход из блока &finally; инструкцией
+   <link linkend="control-structures.break"><literal>break</literal></link>,
+   <link linkend="control-structures.continue"><literal>continue</literal></link>
+   или <link linkend="control-structures.goto"><literal>goto</literal></link>
+   недопустим и вызывает фатальную ошибку на этапе компиляции.
+   В циклах, которые целиком находятся внутри блока &finally;,
+   инструкции <literal>break</literal> и <literal>continue</literal> по-прежнему допустимы.
+  </simpara>
+ </sect2>
+
+ <sect2>
+  <title>Взаимодействие блока &finally; и исключения, которое выбросил блок &try;</title>
+  <simpara>
+   При генерации исключения и в блоке &try;, и в блоке &finally;,
+   дальше по стеку исключение распространяется из блока &finally;,
+   а исключение из блока &try; записывается в предыдущее исключение.
+  </simpara>
+  <example>
+   <title>Исключения в блоках try и finally</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    try {
+        throw new Exception(message: 'Третье', previous: new Exception('Четвёртое'));
+    } finally {
+        throw new Exception(message: 'Первое', previous: new Exception('Второе'));
+    }
+} catch (Exception $e) {
+    var_dump(
+        $e->getMessage(),
+        $e->getPrevious()->getMessage(),
+        $e->getPrevious()->getPrevious()->getMessage(),
+        $e->getPrevious()->getPrevious()->getPrevious()->getMessage(),
+    );
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(12) "Первое"
+string(12) "Второе"
+string(12) "Третье"
+string(18) "Четвёртое"
+]]>
+   </screen>
+  </example>
+ </sect2>
+
+ <sect2>
+  <title>
+   Поведение блока &finally;
+   <link linkend="language.generators">в генераторе</link>
+  </title>
+
+  <simpara>
+   При обходе генератора и генерации ошибки или исключения <exceptionname>Throwable</exceptionname>
+   выполняется блок &finally; внутри генератора,
+   поскольку генератор выступает предыдущим элементом стека вызовов.
+  </simpara>
+  <example>
+   <title>
+    Выполнение блока &finally; при генерации исключения <exceptionname>Exception</exceptionname>
+   </title>
+   <programlisting role="php">
+    <![CDATA[
+<?php
+
+function generate()
+{
+    try {
+        yield 1;
+        yield 2;
+    } catch (Exception $e) {
+        echo 'Вывод в блоке catch';
+    } finally {
+        echo "Вывод в блоке finally\n";
+    }
+}
+
+try {
+    foreach (generate() as $i) {
+        echo $i, "\n";
+        throw new Exception();
+    }
+} catch (Exception $e) {
+    echo 'Внешний блок catch';
+}
+
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+1
+Вывод в блоке finally
+Внешний блок catch
+]]>
+   </screen>
+  </example>
+
+  <simpara>
+   Ключевое слово &yield; разрешается записывать внутри блока &finally;,
+   но если возникает ошибка или исключение <exceptionname>Throwable</exceptionname>,
+   которое не перехватывается внутри конструкции &foreach;, выбрасывается ошибка <exceptionname>Error</exceptionname>
+   с текстом <literal>Cannot yield from finally in a force-closed
+   generator</literal>.
+  </simpara>
+  <example>
+   <title>
+    Ошибка при выдаче &yield; в блоке &finally; после генерации
+    исключения <exceptionname>Exception</exceptionname>
+   </title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+function generate()
+{
+    try {
+        yield 1;
+        yield 2;
+    } catch (Exception $e) {
+        echo 'Вывод в блоке catch';
+    } finally {
+        echo "Вывод в блоке finally\n";
+        yield 3;
+    }
+}
+
+try {
+    foreach (generate() as $i) {
+        echo $i, "\n";
+        throw new Exception();
+    }
+} catch (Exception $e) {
+    echo 'Вывод во внешнем блоке catch';
+}
+
+]]>
+   </programlisting>
+   &example.outputs.similar;
+   <screen>
+<![CDATA[
+1
+Вывод в блоке finally
+
+Fatal error: Uncaught Exception in /in/GbFmu:19
+Stack trace:
+#0 {main}
+
+Next Error: Cannot yield from finally in a force-closed generator in /in/GbFmu:12
+Stack trace:
+#0 /in/GbFmu(19): generate()
+#1 {main}
+  thrown in /in/GbFmu on line 12
+]]>
+   </screen>
+  </example>
+ </sect2>
+
+ <sect2>
+  <title>Взаимодействие блока &finally; и вызова функции <function>exit</function></title>
+  <simpara>
+   При вызове функции <function>exit</function> внутри блока &try; или &catch;
+   блоки &finally; пропускаются.
+  </simpara>
+  <example>
+   <title>Взаимодействие блока &finally; и функции <function>exit</function>, вызванной в блоке &try;</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    echo 'Вывод в блоке try перед выходом';
+    exit(0);
+} finally {
+    echo 'Вывод в блоке finally';
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Вывод в блоке try перед выходом
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Взаимодействие блока &finally; и функции <function>exit</function> при вызове в блоке &catch;</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    throw new Exception('foo');
+} catch (Exception $e) {
+    echo 'Вывод в блоке catch';
+    exit(0);
+} finally {
+    echo 'Вывод в блоке finally ';
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+  <screen>
+<![CDATA[
+Вывод в блоке catch
+]]>
+   </screen>
+  </example>
+  <example>
+   <title>Пропуск каждого блока &finally; при вызове функции <function>exit</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    try {
+        echo 'Вывод в блоке try перед выходом';
+        exit(0);
+    } finally {
+        echo 'Вывод во внутреннем блоке finally ';
+    }
+} finally {
+    echo 'Вывод во внешнем блоке finally';
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Вывод в блоке try перед выходом
+]]>
+   </screen>
+  </example>
+
+  <simpara>
+   При вызове функции <function>exit</function> внутри блока &finally;
+   внешние блоки &finally; пропускаются.
+  </simpara>
+  <example>
+   <title>Пропуск внешнего блока &finally; при вызове функции <function>exit</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+try {
+    try {
+        echo 'Вывод в блоке try', "\n";
+    } finally {
+        echo 'Вывод во внутреннем блоке finally ';
+        exit(0);
+    }
+} finally {
+    echo 'Вывод во внешнем блоке finally';
+}
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+Вывод в блоке try
+Вывод во внутреннем блоке finally
+]]>
+   </screen>
+  </example>
+
+  <sect3>
+   <title>Пограничный сценарий вызова функции <function>exit</function> в цикле &foreach; при обходе генератора</title>
+   <simpara>
+    Поведение в граничной ситуации напрямую зависит от версии PHP,
+    на которой выполняется код.
+   </simpara>
+
+   <informalexample>
+    <programlisting role="php">
+<![CDATA[
+<?php
+
+function generate()
+{
+    try {
+        yield 1;
+        yield 2;
+    } catch (Exception $e) {
+        echo 'Вывод в блоке catch';
+    } finally {
+        echo "Вывод во внутреннем блоке finally\n";
+    }
+}
+
+try {
+    foreach (generate() as $i) {
+        echo $i, "\n";
+        exit(0);
+    }
+} finally {
+    echo "Вывод во внешнем блоке finally\n";
+}
+
+]]>
+    </programlisting>
+    <simpara>
+     Результат выполнения приведённого примера до PHP 7.1.14, в PHP 7.2.0 и 7.2.1,
+     а также начиная с PHP 8.0.0.
+    </simpara>
+    <screen>
+<![CDATA[
+1
+Вывод во внутреннем блоке finally
+]]>
+    </screen>
+    <simpara>
+     Результат выполнения приведённого примера начиная с PHP 7.1.14 и 7.2.2
+     и до PHP 8.0.0.
+    </simpara>
+    <screen>
+<![CDATA[
+1
+]]>
+    </screen>
+   </informalexample>
+  </sect3>
+ </sect2>
+</sect1>
