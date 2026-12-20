@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: a758e79c3bf173203550cb78ef07509cf859b212 Maintainer: mch Status: ready -->
+<!-- EN-Revision: e170077705060040fee83f87b2775ce8156e8f77 Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.stream-select" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -18,12 +18,16 @@
    <methodparam><type class="union"><type>array</type><type>null</type></type><parameter role="reference">except</parameter></methodparam>
    <methodparam><type class="union"><type>int</type><type>null</type></type><parameter>seconds</parameter></methodparam>
    <methodparam choice="opt"><type class="union"><type>int</type><type>null</type></type><parameter>microseconds</parameter><initializer>&null;</initializer></methodparam>
+   <methodparam choice="opt"><type class="union"><type>resource</type><type>null</type></type><parameter>context</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
-  <para>
-   Функция <function>stream_select</function> принимает массивы потоков и ждёт
-   изменения их статуса. Функция работает так же, как функции
-   <function>socket_select</function>, за исключением того, что она работает с потоками.
-  </para>
+  <simpara>
+   Функция <function>stream_select</function> принимает массивы потоков и ожидает,
+   пока статус потоков изменится. Функция работает аналогично функции
+   <function>socket_select</function>, но отслеживает потоки.
+   Оговорка: функции по-разному сообщают о недопустимых аргументах,
+   и функция <function>stream_select</function> иногда завершает работу без обращения
+   к операционной системе.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -34,7 +38,7 @@
      <term><parameter>read</parameter></term>
      <listitem>
       <para>
-       Потоки массива <parameter>read</parameter> будут отслеживаться,
+       Потоки массива <parameter>read</parameter> отслеживаются,
        чтобы определить, не стали ли символы доступны для чтения (точнее, чтобы понять, не будет ли
        блокироваться чтение — в качестве конкретного примера, ресурс потока также готов для чтения в
        конце файла, но тогда функция <function>fread</function> будет возвращать
@@ -121,6 +125,16 @@
       </para>
      </listitem>
     </varlistentry>
+    <varlistentry>
+     <term><parameter>context</parameter></term>
+     <listitem>
+      &ext.stream.context-error-handling;
+      <simpara>
+       Опции не влияют на предупреждение, которое функция выводит
+       при сбое базового системного вызова.
+      </simpara>
+     </listitem>
+    </varlistentry>
    </variablelist>
   </para>
  </refsect1>
@@ -128,13 +142,12 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   В случае успешного выполнения функция <function>stream_select</function>
-   возвращает количество ресурсов потоков, которые содержится
-   в изменённых массивах. Значение будет равно нулю,
+   Функция <function>stream_select</function> возвращает количество ресурсов потоков,
+   которое содержится в изменённых массивах, если выполнилась успешно. Значение равно нулю,
    если время ожидания закончилось до изменений.
    При ошибке функция возвращает &false;
-   и выдаёт предупреждение — это случится, если системный вызов
-   будет прерван входящим сигналом.
+   и выдаёт предупреждение — если системный вызов
+   прерывается входящим сигналом.
   </para>
  </refsect1>
 
@@ -150,6 +163,12 @@
     </thead>
     <tbody>
      <row>
+      <entry>8.6.0</entry>
+      <entry>
+       Добавили необязательный параметр <parameter>context</parameter>.
+      </entry>
+     </row>
+     <row>
       <entry>8.1.0</entry>
       <entry>
        Параметр <parameter>microseconds</parameter> теперь принимает значение &null;.
@@ -164,12 +183,12 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования функции <function>stream_select</function></title>
+    <title>Пример проверки поступления данных в потоки функцией <function>stream_select</function></title>
     <para>
-     Этот пример проверяет, что получены данные для чтения на потоках
+     Пример проверяет, поступили ли данные для чтения на потоках
      <parameter>$stream1</parameter> или <parameter>$stream2</parameter>.
-     Поскольку значение времени ожидания равно <literal>0</literal>, функция возвратится
-     немедленно:
+     Функция немедленно вернёт результат,
+     поскольку значение времени ожидания равно <literal>0</literal>:
     </para>
     <programlisting role="php">
 <![CDATA[
@@ -183,10 +202,9 @@ $except = NULL;
 if (false === ($num_changed_streams = stream_select($read, $write, $except, 0))) {
     /* Обработка ошибок */
 } elseif ($num_changed_streams > 0) {
-    /* Как минимум на одном из потоков произошли изменения */
+    /* Статус как минимум одного потока изменился */
 }
 
-?>
 ]]>
     </programlisting>
    </example>
@@ -197,11 +215,11 @@ if (false === ($num_changed_streams = stream_select($read, $write, $except, 0)))
   &reftitle.notes;
   <note>
    <para>
-    Из-за ограничений движка Zend Engine невозможно передать
-    модификатор константы, например, значение &null;,
-    в качестве параметра функции, которая ожидает, что этот параметр
-    передадут по ссылке. Вместо этого объявляют временную переменную
-    или записывают выражение с крайним левым членом в качестве временной переменной:
+    Движок Zend Engine не разрешает передавать модификатор константы наподобие
+    &null; напрямую в качестве аргумента функции, которая ожидает передачу
+    параметра по ссылке. Вместо модификатора объявляют временную переменную
+    или записывают выражение, крайний левый член которого
+    представляет временная переменная:
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -209,7 +227,6 @@ if (false === ($num_changed_streams = stream_select($read, $write, $except, 0)))
 $e = NULL;
 stream_select($r, $w, $e, 0);
 
-?>
 ]]>
    </programlisting>
    </para>
@@ -225,35 +242,36 @@ stream_select($r, $w, $e, 0);
 
 $e = NULL;
 if (false === stream_select($r, $w, $e, 0)) {
-    echo "Произошла ошибка при вызове функции stream_select()\n";
+    echo "При вызове функции stream_select() возникла ошибка\n";
 }
 
-?>
 ]]>
    </programlisting>
    </para>
   </note>
   <note>
-   <para>
-    При чтении или записи в поток, который возвращается в массивах, учитывают,
-    что поток читает или записывает не полный объём данных,
-    которые запросили. Разработчику лучше быть готовым даже к тому,
-    что получится читать или записывать только один байт.
-   </para>
+   <simpara>
+    При чтении из потока или записи в поток, который вернула функция в массивах, учитывают,
+    что прочитается или запишется не весь запрошенный объём данных,
+    и готовят код к обработке даже одного байта.
+   </simpara>
   </note>
   <note>
-   <para>
-    Ряд потоков нельзя выбрать этой функцией, например, поток модуля <literal>zlib</literal>.
-   </para>
+   <simpara>
+    Функция не отслеживает отдельные потоки наподобие <literal>zlib</literal>.
+   </simpara>
+  </note>
+  <note>
+   <simpara>
+    Поток, который уже хранит буферизованные данные на стороне PHP,
+    функция отмечает как готовый без вызова базовой системной функции <literal>select()</literal>,
+    а затем очищает массивы <parameter>write</parameter>
+    и <parameter>except</parameter> без проверки, поэтому готовый к записи поток не попадает
+    в результат, а возвращаемое значение учитывает только готовые к чтению потоки.
+   </simpara>
   </note>
   <note>
    <title>Совместимость с операционной системой Windows</title>
-   <para>
-    Вызов функции <function>stream_select</function>
-    на файловых дескрипторах, которые возвращает функция
-    <function>proc_open</function> в системах Windows,
-    завершится ошибкой и вернёт &false;.
-   </para>
    <para>
     При запуске из консоли константа <constant>STDIN</constant> изменяет статус,
     как только становятся доступны <emphasis>какие угодно</emphasis>
@@ -266,6 +284,8 @@ if (false === stream_select($r, $w, $e, 0)) {
   &reftitle.seealso;
   <simplelist>
    <member><function>stream_set_blocking</function></member>
+   <member><function>socket_select</function></member>
+   <member><classname>Io\Poll\Context</classname></member>
   </simplelist>
  </refsect1>
 </refentry>

@@ -1,22 +1,121 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96c9d88bad9a7d7d44bfb7f26c226df7ee9ddf26 Maintainer: tmn Status: ready -->
+<!-- EN-Revision: 8d7f211071c3b37962c15528835d9971f6b7eef9 Maintainer: tmn Status: ready -->
 <!-- Reviewed: no -->
 
 <chapter xml:id="stream.errors">
  <title>Ошибки потока</title>
  <para>
-  Как и любая другая функция, работающая с файлами и сокетами,
-  потоковая операция может завершиться неудачей по причинам,
-  независящим от правильности разработки скрипта (ошибки:
-  невозможно подключиться к удалённому хосту, не найден файл и т.п.).
-  Также, вызов работающих с потоками функций, может аварийно завершится
-  из-за того, что ожидаемый поток не зарегистрирован в системе. Чтобы
-  предупредить подобные ошибки, ознакомьтесь со списком потоков, которые
-  поддерживает ваша сборка PHP. Список можно получить с помощью функции
-  <function>stream_get_wrappers</function>. Как и для большинства встроенных
-  функций PHP, в исключительных ситуациях генерируется сообщение
-  <constant>E_WARNING</constant> с описанием характера ошибки.
+  По аналогии с остальными функциями для работы с файлами и сокетами
+  потоковые операции завершаются сбоями, которые не зависят от ошибок в коде:
+  невозможно подключиться к удалённому хосту, невозможно найти файл или другими.
+  Вызов потоковой функции также завершается ошибкой,
+  если запрашиваемый поток не зарегистрирован в текущей системе.
+  Список потоков, которые поддерживает PHP-сборка, возвращает функция
+  <function>stream_get_wrappers</function>. Как и большинство встроенных
+  функций PHP, при сбое потоковая функция выдаёт ошибку уровня
+  <constant>E_WARNING</constant> с диагностическим сообщением.
  </para>
+
+ <section xml:id="stream.errors.handling">
+  <title>Настройка обработки ошибок</title>
+  <simpara>
+   Начиная с PHP 8.6.0 поддерживается управление механизмом сообщения об ошибках потоков
+   для отдельных операций, которые работают
+   <link linkend="stream.contexts">с контекстом потока</link>, через установку
+   <link linkend="context.stream">опций контекста потока</link>
+   <parameter>error_mode</parameter>, <parameter>error_store</parameter>
+   и <parameter>error_handler</parameter>.
+   Каждую ошибку описывает объект <exceptionname>StreamError</exceptionname>,
+   свойство <link linkend="streamerror.props.code">code</link> которого
+   содержит вариант перечисления <enumname>StreamErrorCode</enumname>.
+  </simpara>
+  <simpara>
+   PHP генерирует <emphasis>критические</emphasis> и <emphasis>некритические</emphasis> ошибки;
+   пример критической ошибки — невозможно открыть файл.
+   При некритической ошибке система сообщает о сбое, но не выбрасывает исключение,
+   даже если включили режим <constant>StreamErrorMode::Exception</constant>.
+   Потоковая операция сообщает не об одной, а обо всех ошибках, которые накопились по ходу выполнения.
+  </simpara>
+  <simpara>
+   Опция <parameter>error_mode</parameter> принимает вариант
+   перечисления <enumname>StreamErrorMode</enumname> и определяет способ
+   уведомления об ошибках:
+  </simpara>
+  <itemizedlist>
+   <listitem>
+    <simpara>
+     режим по умолчанию <constant>StreamErrorMode::Error</constant> выводит
+     диагностические сообщения наподобие <constant>E_WARNING</constant>
+     и <constant>E_NOTICE</constant>;
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     режим <constant>StreamErrorMode::Exception</constant> выбрасывает
+     исключение <exceptionname>StreamException</exceptionname>,
+     если операция сообщила о критической ошибке. При некритических ошибках система
+     не выбрасывает исключения и не выводит диагностические сообщения;
+    </simpara>
+   </listitem>
+   <listitem>
+    <simpara>
+     режим <constant>StreamErrorMode::Silent</constant> не выводит
+     диагностические сообщения и не выбрасывает исключения.
+    </simpara>
+   </listitem>
+  </itemizedlist>
+  <simpara>
+   Опция <parameter>error_store</parameter> принимает вариант
+   перечисления <enumname>StreamErrorStore</enumname> и определяет
+   стратегию сохранения ошибок, которые затем возвращает функция <function>stream_last_errors</function>.
+   При значении по умолчанию <constant>StreamErrorStore::Auto</constant>
+   стратегию сохранения ошибок определяет режим сообщения о сбоях:
+  </simpara>
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>Режим сообщения об ошибках</entry>
+      <entry>Ошибки, которые сохраняются при установке стратегии <constant>StreamErrorStore::Auto</constant></entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry><constant>StreamErrorMode::Error</constant></entry>
+      <entry>Никакие</entry>
+     </row>
+     <row>
+      <entry><constant>StreamErrorMode::Exception</constant></entry>
+      <entry>Некритические ошибки</entry>
+     </row>
+     <row>
+      <entry><constant>StreamErrorMode::Silent</constant></entry>
+      <entry>Все ошибки</entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+  <simpara>
+   Опция <parameter>error_handler</parameter> принимает значение
+   <type>callable</type>, в которое передаётся список объектов
+   <exceptionname>StreamError</exceptionname> по каждой операции,
+   которая сообщила об ошибках, если только операция не выбросила исключение
+   <exceptionname>StreamException</exceptionname>.
+  </simpara>
+  <note>
+   <simpara>
+    Функция <function>stream_context_set_default</function> отклоняет опции управления ошибками потоковых операций,
+    поскольку ресурс контекста с такими опциями разрешается задавать только для отдельных операций с потоками
+    или передавать в функции, которые открывают поток.
+    Ресурс контекста создают функцией <function>stream_context_create</function>.
+   </simpara>
+  </note>
+  <simpara>
+   Примеры изменения режима оповещения об ошибках и обработчика ошибок
+   приводит раздел «<link linkend="context.stream">Опции контекста потока</link>».
+  </simpara>
+ </section>
+
 </chapter>
 <!-- Keep this comment at the end of the file
 Local variables:
