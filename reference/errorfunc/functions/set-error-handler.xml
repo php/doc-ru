@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: cbfc5d5d55d682c185583561295462a6d5ca0ea1 Maintainer: tmn Status: ready -->
+<!-- EN-Revision: 303eeded96a4ad5de8b50322434968f96be622c1 Maintainer: tmn Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.set-error-handler" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -19,32 +19,36 @@
   <simpara>
    Функция устанавливает пользовательскую <parameter>callback</parameter>-функцию
    обработки ошибок, которые возникают в скрипте.
-   Обработчик, который действовал до этого, сохраняется во внутреннем стеке
-   обработчиков ошибок, откуда его снимает функция
-   <function>restore_error_handler</function>.
+   Обработчик, который действовал до вызова функции, сохраняется во внутреннем стеке
+   обработчиков ошибок и становится доступным для восстановления
+   функцией <function>restore_error_handler</function>.
   </simpara>
   <para>
-   Функция определяет пользовательские обработчики ошибок, которые возникают при выполнения кода.
+   Функция определяет пользовательские обработчики ошибок, которые возникают при выполнении кода.
    Обработчики устанавливают в приложениях, которым требуется
    очистить файлы или данные при критичной для приложения ошибке или при ошибке,
    которую сгенерировали функцией <function>trigger_error</function> в ответ на конкретные условия.
   </para>
   <para>
-   Важно помнить: PHP-движок передаст ошибки, типы которых указали
-   в параметре <parameter>error_levels</parameter>, в стандартный обработчик ошибок,
-   только если callback-функция вернёт значение &false;. Движок вызовет пользовательский
-   обработчик ошибок, даже если уровень ошибки не соответствует настройкам,
-   которые установили функцией <function>error_reporting</function>.
-   При этом текущее значение директивы <link linkend="ini.error-reporting">error_reporting</link>
-   остаётся доступным для чтения, чтобы выполнить операции, которые соответствуют ситуации.
+   Важно: для заданных в параметре <parameter>error_levels</parameter> типов ошибок
+   PHP вызовет стандартный обработчик ошибок,
+   если callback-функция вернёт &false;, иначе стандартный обработчик не вызывается.
+   Движок игнорирует настройки, которые установили функцией <function>error_reporting</function>,
+   и безусловно вызывает пользовательский обработчик для типов ошибок, которые зарегистрировали через второй параметр.
+   Внутри пользовательского обработчика текущее значение директивы <link linkend="ini.error-reporting">error_reporting</link>
+   остаётся доступным для чтения и сопоставления с уровнем текущей ошибки.
   </para>
 
-  <para>
-   Обратите также внимание, за остановку выполнения скрипта функцией <function>exit</function>,
-   когда требуется, отвечает пользовательский обработчик.
-   Выполнение скрипта продолжится со следующей инструкции после той, которая вызвала ошибку,
-   если функция обработки ошибок вернёт управление.
-  </para>
+  <simpara>
+   При возврате из пользовательского обработчика значения, которое не равно &false;,
+   движок возвращает управление в место обнаружения ошибки,
+   а при возврате &false; выполнение передаётся стандартному PHP-обработчику ошибок:
+   ходом выполнения управляет пользовательский обработчик,
+   который, если требует логика приложения, прерывает выполнение скрипта
+   вызовом функции <function>exit</function> даже при некритических ошибках
+   или сообщает движку, что обработал ошибку, даже если получил ошибку
+   уровня <constant>E_USER_ERROR</constant>.
+  </simpara>
   <para>
    Пользовательской функцией невозможно обработать ошибки следующих типов:
    <constant>E_ERROR</constant>, <constant>E_PARSE</constant>,
@@ -72,7 +76,7 @@
        При передаче значения &null; пользовательские обработчики
        деактивируются, а ошибки обрабатывает встроенный обработчик.
        Обработчик, который действовал до вызова функции, остаётся в стеке
-       и возвращается функцией <function>restore_error_handler</function>;
+       и доступен для восстановления функцией <function>restore_error_handler</function>;
        иначе обработчиком становится callback-функция со следующей сигнатурой:
       </simpara>
       <para>
@@ -80,73 +84,66 @@
         <type>bool</type><methodname><replaceable>handler</replaceable></methodname>
         <methodparam><type>int</type><parameter>errno</parameter></methodparam>
         <methodparam><type>string</type><parameter>errstr</parameter></methodparam>
-        <methodparam choice="opt"><type>string</type><parameter>errfile</parameter></methodparam>
-        <methodparam choice="opt"><type>int</type><parameter>errline</parameter></methodparam>
-        <methodparam choice="opt"><type>array</type><parameter>errcontext</parameter></methodparam>
+        <methodparam><type>string</type><parameter>errfile</parameter></methodparam>
+        <methodparam><type>int</type><parameter>errline</parameter></methodparam>
        </methodsynopsis>
-       <variablelist>
-        <varlistentry>
-         <term><parameter>errno</parameter></term>
-         <listitem>
-          <simpara>
-           В первый параметр — <parameter>errno</parameter> передаётся целое число,
-           которое указывает на уровень ошибки.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errstr</parameter></term>
-         <listitem>
-          <simpara>
-           Во второй параметр — <parameter>errstr</parameter> передаётся строка
-           с сообщением об ошибке.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errfile</parameter></term>
-         <listitem>
-          <simpara>
-           В третий параметр — <parameter>errfile</parameter> передаётся
-           строка с названием файла, в котором возникла ошибка, если параметр
-           определили в функции обратного вызова.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errline</parameter></term>
-         <listitem>
-          <simpara>
-           В четвёртный параметр — <parameter>errline</parameter> передаётся
-           целочисленный номер строки, в которой возникла ошибка, если параметр
-           определили в функции обратного вызова.
-          </simpara>
-         </listitem>
-        </varlistentry>
-        <varlistentry>
-         <term><parameter>errcontext</parameter></term>
-         <listitem>
-          <simpara>
-           В пятый параметр — <parameter>errcontext</parameter> передаётся
-           массив, который указывает на активную таблицу символов в точке,
-           в которой возникла ошибка, если параметр определили в функции обратного вызова.
-           Другими словами, параметр <parameter>errcontext</parameter>
-           будет содержать массив переменных той области действия, в которой возникла ошибка.
-           Контекст ошибки не модифицируют в пользовательском обработчике ошибок,
-           чтобы при возврате управления сохранить согласованность данных.
-          </simpara>
-          <warning xmlns="http://docbook.org/ns/docbook">
-           <simpara>
-            С PHP 7.2.0 параметр <emphasis>УСТАРЕЛ</emphasis>,
-            а в PHP 8.0.0 параметр <emphasis>УДАЛИЛИ</emphasis>. Обработчик выдаст ошибку
-            "too few arguments", если в callback-функции параметр определили,
-            но не установили значение по умолчанию.
-           </simpara>
-          </warning>
-         </listitem>
-        </varlistentry>
-       </variablelist>
       </para>
+      <simpara>
+       Начиная с PHP 8.0.0 обработчик получает четыре аргумента.
+       Пользовательская функция обработки ошибок не обязана объявлять параметры для аргументов, которые не обрабатывает.
+       Аргументы пропущенных параметров получают функцией <function>func_get_args</function>.
+      </simpara>
+      <variablelist>
+       <varlistentry>
+        <term><parameter>errno</parameter></term>
+        <listitem>
+         <simpara>
+          На позиции первого параметра <parameter>errno</parameter> функция получает уровень ошибки в виде целого числа.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errstr</parameter></term>
+        <listitem>
+         <simpara>
+          На позиции второго параметра <parameter>errstr</parameter> функция получает сообщение об ошибке в виде строки.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errfile</parameter></term>
+        <listitem>
+         <simpara>
+          Третий аргумент содержит название файла, в котором возникла ошибка.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errline</parameter></term>
+        <listitem>
+         <simpara>
+          Четвёртый аргумент содержит номер строки, на которой возникла ошибка.
+         </simpara>
+        </listitem>
+       </varlistentry>
+       <varlistentry>
+        <term><parameter>errcontext</parameter></term>
+        <listitem>
+         <simpara>
+          До PHP 8.0.0 на позиции пятого параметра <parameter>errcontext</parameter> функция принимала массив
+          переменных из области видимости, в которой возникла ошибка.
+          Пользовательскому обработчику запрещалось изменять контекст ошибки.
+         </simpara>
+         <warning xmlns="http://docbook.org/ns/docbook">
+          <simpara>
+           Параметр <emphasis>УСТАРЕЛ</emphasis> с PHP 7.2.0, а в PHP 8.0.0 параметр <emphasis>УДАЛИЛИ</emphasis>.
+           При объявлении пятого параметра без значения по умолчанию в момент вызова обработчика
+           возникнет ошибка «too few arguments».
+          </simpara>
+         </warning>
+        </listitem>
+       </varlistentry>
+      </variablelist>
       <para>
        При возврате из функции значения &false; управление передаётся стандартному
        обработчику ошибок.
@@ -157,13 +154,13 @@
      <term><parameter>error_levels</parameter></term>
      <listitem>
       <para>
-       Параметр устанавливает маску уровней ошибок,
-       при которых сработает <parameter>callback</parameter>-функция.
-       Параметр управляет срабатыванием пользовательского обработчика ошибок
-       так же, как ini-настройка <link linkend="ini.error-reporting">error_reporting</link>
-       управляет отображением ошибок. Без установки маски движок вызывает
-       <parameter>callback</parameter>-функцию для каждой ошибки
-       и игнорирует настройку директивы <link linkend="ini.error-reporting">error_reporting</link>.
+       Параметр задаёт маску уровней ошибок,
+       при которых сработает <parameter>callback</parameter>-функция,
+       аналогично управлению списком отслеживаемых ошибок
+       через INI-директиву <link linkend="ini.error-reporting">error_reporting</link>.
+       При маске по умолчанию движок
+       игнорирует настройки директивы <link linkend="ini.error-reporting">error_reporting</link>
+       и вызывает <parameter>callback</parameter>-функцию при каждой ошибке.
       </para>
      </listitem>
     </varlistentry>
@@ -173,11 +170,20 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
-   Функция возвращает предыдущий обработчик ошибок как значение с типом <type>callable</type>,
-   если такой обработчик определили, или значение &null;, если за текущую обработку
-   ошибок отвечает встроенный обработчик.
-  </para>
+  <simpara>
+   Функция возвращает предыдущий обработчик ошибок в виде исходного значения,
+   которое передавали в функцию <function>set_error_handler</function> для регистрации обработчика.
+   Функция возвращает &null;, если действует встроенный обработчик.
+  </simpara>
+  <note>
+   <simpara>
+    Возвращаемое значение пройдёт проверку на принадлежность типу <type>callable</type>,
+    только если целевая функция или метод доступны для вызова в области видимости,
+    в которой получили предыдущий обработчик. Например, массив (<type>array</type>),
+    который ссылается на закрытый метод, вызывается в области установки обработчика, внутри класса,
+    но недоступен для вызова за пределами класса.
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="changelog">
@@ -217,12 +223,12 @@
   <para>
    <example>
     <title>
-     Обработка ошибок функциями <function>set_error_handler</function>
+     Пример обработки ошибок функциями <function>set_error_handler</function>
      и <function>trigger_error</function>
     </title>
     <para>
-     Следующий пример показывает обработку внутренних исключений путём
-     вызова и обработки разнотипных ошибок пользовательской функцией:
+     Следующий пример показывает обработку внутренних исключений
+     через генерацию и обработку ошибок пользовательской функцией:
     </para>
     <programlisting role="php">
 <![CDATA[
@@ -269,7 +275,7 @@ function myErrorHandler($errno, $errstr, $errfile, $errline)
 function scale_by_log($vect, $scale)
 {
     if (!is_numeric($scale) || $scale <= 0) {
-        trigger_error("log(x) для x <= 0 не определён, вы используете: scale = $scale", E_USER_ERROR);
+        trigger_error("log(x) для x <= 0 не определён: scale = $scale", E_USER_ERROR);
     }
 
     if (!is_array($vect)) {
@@ -280,7 +286,7 @@ function scale_by_log($vect, $scale)
     $temp = array();
     foreach ($vect as $pos => $value) {
         if (!is_numeric($value)) {
-            trigger_error("Значение на позиции $pos не относится к числу, присваиваем значение 0 (ноль)", E_USER_NOTICE);
+            trigger_error("Значение на позиции $pos не относится к числу, присваиваем значение 0", E_USER_NOTICE);
             $value = 0;
         }
         $temp[$pos] = log($scale) * $value;
@@ -299,7 +305,7 @@ print_r($a);
 
 // Теперь создадим ещё один массив
 echo "----\nvector b - a notice (b = log(PI) * a)\n";
-/* Значение на позиции $pos не относится к числу, присваиваем 0 (ноль)*/
+/* Значение на позиции $pos не относится к числу, присваиваем 0 (ноль) */
 $b = scale_by_log($a, M_PI);
 print_r($b);
 
@@ -315,6 +321,7 @@ echo "----\nvector d - fatal error\n";
 $d = scale_by_log($a, -2.5);
 
 var_dump($d); // До этого места никогда не дойдём
+
 ]]>
     </programlisting>
     &example.outputs.similar;
@@ -332,7 +339,7 @@ Array
 )
 ----
 vector b - a notice (b = log(PI) * a)
-<b>Пользовательское УВЕДОМЛЕНИЕ</b> [1024] Значение на позиции 2 не относится к числу, присваиваем значение 0 (ноль)<br />
+<b>Пользовательское УВЕДОМЛЕНИЕ</b> [1024] Значение на позиции 2 не относится к числу, присваиваем значение 0<br />
 Array
 (
     [0] => 2.2894597716988
@@ -348,7 +355,7 @@ vector c - a warning
 NULL
 ----
 vector d - fatal error
-<b>Пользовательская ОШИБКА</b> [256] log(x) для x &lt;= 0 не определён, вы используете: scale = -2.5<br />
+<b>Пользовательская ОШИБКА</b> [256] log(x) для x &lt;= 0 не определён: scale = -2.5<br />
   Фатальная ошибка в строке 44 файла /in/IYIBO, PHP 7.4.33 (Linux)<br />
 Завершение работы...<br />
 ]]>
@@ -359,11 +366,11 @@ vector d - fatal error
    <example>
     <title>Пример вызова предыдущего обработчика из нового</title>
     <simpara>
-     Функция <function>set_error_handler</function> возвращает обработчик,
-     который действовал до вызова. Вызов этого обработчика из нового сохраняет
-     прежнее поведение и добавляет к нему новое. Приём работает, только если
-     прежним обработчиком была пользовательская функция: когда действовал
-     встроенный обработчик, функция возвращает &null;.
+     Функция <function>set_error_handler</function> возвращает предыдущий обработчик ошибок.
+     При вызове предыдущего обработчика из нового сохраняется прежняя логика
+     обработки и добавляется новая. Приём работает, только если предыдущий обработчик —
+     пользовательская функция: если ошибки обрабатывал встроенный механизм PHP,
+     функция <function>set_error_handler</function> возвращает &null;.
     </simpara>
     <programlisting role="php">
 <![CDATA[
@@ -371,31 +378,32 @@ vector d - fatal error
 
 function logging_handler(int $errno, string $errstr): bool
 {
-    echo "записано в журнал: $errstr\n";
+    echo "Записано в журнал: $errstr\n";
     return true;
 }
 
 set_error_handler('logging_handler');
 
 $previous = set_error_handler(function (int $errno, string $errstr) use (&$previous): bool {
-    echo "подсчитано: $errstr\n";
+    echo "Подсчитано: $errstr\n";
     return $previous !== null ? $previous($errno, $errstr) : false;
 });
 
-trigger_error("что-то произошло", E_USER_WARNING);
+trigger_error("Сообщение пользовательской ошибки", E_USER_WARNING);
 
 restore_error_handler();
-trigger_error("теперь только запись в журнал", E_USER_WARNING);
+trigger_error("Теперь только запись в журнал", E_USER_WARNING);
 
 restore_error_handler();
+
 ]]>
     </programlisting>
     &example.outputs;
     <screen>
 <![CDATA[
-подсчитано: что-то произошло
-записано в журнал: что-то произошло
-записано в журнал: теперь только запись в журнал
+Подсчитано: Сообщение пользовательской ошибки
+Записано в журнал: Сообщение пользовательской ошибки
+Записано в журнал: Теперь только запись в журнал
 ]]>
     </screen>
    </example>
@@ -406,14 +414,14 @@ restore_error_handler();
   &reftitle.notes;
   <caution>
    <simpara>
-    Не возвращаются к предыдущему обработчику, передавая функции
+    К предыдущему обработчику не возвращаются, передавая функции
     <function>set_error_handler</function> её же возвращаемое значение.
-    Такой вызов не снимает запись со стека, а добавляет ещё одну, поэтому
-    в циклах и долгоживущих процессах стек растёт без ограничений, а параметр
+    Повторный вызов не снимает запись со стека, а добавляет ещё одну, поэтому
+    в циклах и долгоживущих процессах стек бесконечно растёт, а параметр
     <parameter>error_levels</parameter> сбрасывается в значение
     <constant>E_ALL</constant>, из-за чего восстановленный обработчик
-    незаметно начинает получать более широкий набор ошибок.
-    Для возврата к предыдущему обработчику предназначена функция
+    незаметно начинает получать расширенный диапазон ошибок.
+    Предыдущий обработчик возвращает функция
     <function>restore_error_handler</function>.
    </simpara>
   </caution>
