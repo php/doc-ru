@@ -24,7 +24,7 @@
    функцией <function>restore_error_handler</function>.
   </simpara>
   <para>
-   Функция определяет пользовательские обработчики ошибок, которые возникают при выполнения кода.
+   Функция определяет пользовательские обработчики ошибок, которые возникают при выполнении кода.
    Обработчики устанавливают в приложениях, которым требуется
    очистить файлы или данные при критичной для приложения ошибке или при ошибке,
    которую сгенерировали функцией <function>trigger_error</function> в ответ на конкретные условия.
@@ -158,7 +158,7 @@
        при которых сработает <parameter>callback</parameter>-функция,
        аналогично управлению списком отслеживаемых ошибок
        через INI-директиву <link linkend="ini.error-reporting">error_reporting</link>.
-       При маске по умолчанию движок вызывает
+       При маске по умолчанию движок
        игнорирует настройки директивы <link linkend="ini.error-reporting">error_reporting</link>
        и вызывает <parameter>callback</parameter>-функцию при каждой ошибке.
       </para>
@@ -228,7 +228,7 @@
     </title>
     <para>
      Следующий пример показывает обработку внутренних исключений
-     путём генерации и обработки ошибок пользовательской функцией:
+     через генерацию и обработку ошибок пользовательской функцией:
     </para>
     <programlisting role="php">
 <![CDATA[
@@ -275,7 +275,7 @@ function myErrorHandler($errno, $errstr, $errfile, $errline)
 function scale_by_log($vect, $scale)
 {
     if (!is_numeric($scale) || $scale <= 0) {
-        trigger_error("log(x) для x <= 0 не определён, вы используете: scale = $scale", E_USER_ERROR);
+        trigger_error("log(x) для x <= 0 не определён: scale = $scale", E_USER_ERROR);
     }
 
     if (!is_array($vect)) {
@@ -305,7 +305,7 @@ print_r($a);
 
 // Теперь создадим ещё один массив
 echo "----\nvector b - a notice (b = log(PI) * a)\n";
-/* Значение на позиции $pos не относится к числу, присваиваем 0 (ноль)*/
+/* Значение на позиции $pos не относится к числу, присваиваем 0 (ноль) */
 $b = scale_by_log($a, M_PI);
 print_r($b);
 
@@ -355,7 +355,7 @@ vector c - a warning
 NULL
 ----
 vector d - fatal error
-<b>Пользовательская ОШИБКА</b> [256] log(x) для x &lt;= 0 не определён, вы используете: scale = -2.5<br />
+<b>Пользовательская ОШИБКА</b> [256] log(x) для x &lt;= 0 не определён: scale = -2.5<br />
   Фатальная ошибка в строке 44 файла /in/IYIBO, PHP 7.4.33 (Linux)<br />
 Завершение работы...<br />
 ]]>
@@ -366,11 +366,11 @@ vector d - fatal error
    <example>
     <title>Пример вызова предыдущего обработчика из нового</title>
     <simpara>
-     Функция <function>set_error_handler</function> возвращает обработчик,
-     который действовал до вызова. Вызов этого обработчика из нового сохраняет
-     прежнее поведение и добавляет к нему новое. Приём работает, только если
-     прежним обработчиком была пользовательская функция: когда действовал
-     встроенный обработчик, функция возвращает &null;.
+     Функция <function>set_error_handler</function> возвращает предыдущий обработчик ошибок.
+     При вызове предыдущего обработчика из нового сохраняется прежняя логика
+     обработки и добавляется новая. Приём работает, только если предыдущий обработчик —
+     пользовательская функция: если ошибки обрабатывал встроенный механизм PHP,
+     функция <function>set_error_handler</function> возвращает &null;.
     </simpara>
     <programlisting role="php">
 <![CDATA[
@@ -378,21 +378,21 @@ vector d - fatal error
 
 function logging_handler(int $errno, string $errstr): bool
 {
-    echo "записано в журнал: $errstr\n";
+    echo "Записано в журнал: $errstr\n";
     return true;
 }
 
 set_error_handler('logging_handler');
 
 $previous = set_error_handler(function (int $errno, string $errstr) use (&$previous): bool {
-    echo "подсчитано: $errstr\n";
+    echo "Подсчитано: $errstr\n";
     return $previous !== null ? $previous($errno, $errstr) : false;
 });
 
-trigger_error("что-то произошло", E_USER_WARNING);
+trigger_error("Сообщение пользовательской ошибки", E_USER_WARNING);
 
 restore_error_handler();
-trigger_error("теперь только запись в журнал", E_USER_WARNING);
+trigger_error("Теперь только запись в журнал", E_USER_WARNING);
 
 restore_error_handler();
 
@@ -401,9 +401,9 @@ restore_error_handler();
     &example.outputs;
     <screen>
 <![CDATA[
-подсчитано: что-то произошло
-записано в журнал: что-то произошло
-записано в журнал: теперь только запись в журнал
+Подсчитано: Сообщение пользовательской ошибки
+Записано в журнал: Сообщение пользовательской ошибки
+Записано в журнал: Теперь только запись в журнал
 ]]>
     </screen>
    </example>
