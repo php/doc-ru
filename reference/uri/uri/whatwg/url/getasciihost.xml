@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 39596f1226fd3b502bfbba09068ad6701235426f Maintainer: malferov Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: malferov Status: ready -->
 <refentry xml:id="uri-whatwg-url.getasciihost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\WhatWg\Url::getAsciiHost</refname>
-  <refpurpose>Возвращает ASCII-представление хоста</refpurpose>
+  <refpurpose>Получает ASCII-представление хоста</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -25,30 +25,194 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <simpara>
-   Метод возвращает хост в виде строки (&string;), которая состоит только из набора символов ASCII, если объект адреса содержит хост, иначе возвращается &null;.
+   Метод возвращает хост в виде строки (&string;), которая состоит только из набора символов ASCII, если объект URL-адреса содержит хост, иначе возвращается &null;.
   </simpara>
  </refsect1>
 
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-whatwg-url.getasciihost.example.basic">
-   <title>Пример получения ASCII-представления хоста методом <methodname>Uri\WhatWg\Url::getAsciiHost</methodname></title>
+   <title>Доменные имена</title>
+   <simpara>
+    Для URL-адресов протокола HTTPS парсер WHATWG декодирует октеты в процентной кодировке
+    внутри доменных имён и приводит буквы ASCII к нижнему регистру. Здесь последовательность
+    <literal>%65</literal> преобразуется в символ <literal>e</literal>.
+    Метод возвращает интернационализированное доменное имя в кодировке Punycode.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 
-$url = new \Uri\WhatWg\Url("https://поддомен.example.com");
+$url = new \Uri\WhatWg\Url("https://example.com");
+echo $url->getAsciiHost(), "\n";
 
-echo $url->getAsciiHost();
+$url = new \Uri\WhatWg\Url("https://EXAMPLE.com/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://%65xample.com/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://täst.example.com");
+echo $url->getAsciiHost(), "\n";
+
 ]]>
    </programlisting>
    &example.outputs;
    <screen>
 <![CDATA[
-xn--d1aad1agbce.example.com
+example.com
+example.com
+example.com
+xn--tst-qla.example.com
 ]]>
    </screen>
   </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.ipv4">
+   <title>IPv4-адреса</title>
+   <simpara>
+    Для специальных URL-адресов наподобие HTTPS метод возвращает IPv4-адреса
+    в десятичной форме с точками. Пять следующих входных строк представляют один и тот же адрес.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$url = new \Uri\WhatWg\Url("https://192.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://3221225985/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://192.513/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0300.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://0xc0.0.2.1/");
+echo $url->getAsciiHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+192.0.2.1
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.ipv6">
+   <title>IPv6-адреса</title>
+   <simpara>
+    В первом адресе парсер WHATWG заменяет пять последовательных групп нулей
+    на двойное двоеточие <literal>::</literal>. В IPv4-совместимом адресе
+    парсер записывает разделённый точками десятичный суффикс в шестнадцатеричном виде.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$url = new \Uri\WhatWg\Url("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $url->getAsciiHost(), "\n";
+
+$url = new \Uri\WhatWg\Url("https://[::FFFF:192.0.2.1]/");
+echo $url->getAsciiHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:db8::1]
+[::ffff:c000:201]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.opaque">
+   <title>Непрозрачный хост</title>
+   <simpara>
+    Схема <literal>demo</literal> не относится к специальным, поэтому парсер
+    обрабатывает хост как непрозрачный. Метод сохраняет октет в процентной кодировке
+    <literal>%65</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$url = new \Uri\WhatWg\Url("demo://%65xample.com/path");
+echo $url->getAsciiHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+%65xample.com
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.empty">
+   <title>Пустой хост</title>
+   <simpara>
+    Двойной слеш <literal>//</literal> открывает компонент authority.
+    Путь начинается со следующего слеша, поэтому хостом становится пустая строка.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$url = new \Uri\WhatWg\Url("demo:///path");
+var_dump($url->getAsciiHost());
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-whatwg-url.getasciihost.example.absent">
+   <title>URI без хоста</title>
+   <simpara>
+    В URI <literal>demo:/path</literal> часть <literal>demo</literal> — схема,
+    а <literal>/path</literal> — путь. Из-за пропуска компонента authority
+    метод возвращает &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$url = new \Uri\WhatWg\Url("demo:/path");
+var_dump($url->getAsciiHost());
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <caution>
+   <simpara>
+    Из одной и той же строки одни URL-парсеры извлекают один хост, а остальные — другой,
+    поэтому и для проверки URL-адреса на принадлежность белым или чёрным спискам по хосту, который возвращает метод,
+    и при получении данных по URL-адресу обязательно определяют один и тот же парсер, например через установку
+    значения <classname>Uri\WhatWg\Url</classname> для опции HTTP-контекста
+    <link linkend="context.http.uri-parser-class"><parameter>uri_parser_class</parameter></link>.
+   </simpara>
+  </caution>
  </refsect1>
 
  <refsect1 role="seealso">
