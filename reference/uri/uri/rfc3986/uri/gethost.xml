@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 39596f1226fd3b502bfbba09068ad6701235426f Maintainer: malferov Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: malferov Status: ready -->
 <refentry xml:id="uri-rfc3986-uri.gethost" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>Uri\Rfc3986\Uri::getHost</refname>
@@ -15,6 +15,7 @@
   <simpara>
    Метод возвращает нормализованный хост.
   </simpara>
+  &uri.normalization;
  </refsect1>
 
  <refsect1 role="parameters">
@@ -32,23 +33,181 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example xml:id="uri-rfc3986-uri.gethost.example.basic">
-   <title>Пример получения хоста методом <methodname>Uri\Rfc3986\Uri::getHost</methodname></title>
+   <title>Зарегистрированные имена</title>
+   <simpara>
+    По стандарту RFC 3986 хосты из следующего примера относятся к зарегистрированным именам.
+    Метод приводит буквы к нижнему регистру и декодирует незарезервированные
+    символы в процентной кодировке, поэтому последовательность <literal>%65</literal>
+    преобразуется в символ <literal>e</literal>.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
 
-$uri = new \Uri\Rfc3986\Uri("https://ex%61mple.com");
+$uri = new \Uri\Rfc3986\Uri("https://example.com");
+echo $uri->getHost(), "\n";
 
-echo $uri->getHost();
+$uri = new \Uri\Rfc3986\Uri("https://EXAMPLE.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://%65xample.com/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://3221225985/");
+echo $uri->getHost(), "\n";
+
 ]]>
    </programlisting>
    &example.outputs;
    <screen>
 <![CDATA[
 example.com
+example.com
+example.com
+3221225985
+]]>
+   </screen>
+   <simpara>
+    Четыре октета адреса <literal>192.0.2.1</literal> образуют одно 32-разрядное
+    беззнаковое целое число, в котором первый октет становится старшим байтом.
+    Десятичный эквивалент адреса — <literal>3221225985</literal>. Поэтому отдельные
+    сетевые клиенты интерпретируют числовое имя как IPv4-адрес.
+    Приложения, которые ограничивают подключения по IP-адресу,
+    проверяют не хост, который возвращает метод, а целевой IP-адрес, по которому
+    подключается сетевой клиент, иначе злоумышленник обойдёт фильтрацию.
+   </simpara>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv4">
+   <title>Формат IPv4-адресов</title>
+   <simpara>
+    По стандарту RFC 3986 адреса версии IPv4 распознаются как четыре десятичных октета,
+    разделённых точками, без ведущих нулей. Метод возвращает адрес в описанной десятичной форме с точками.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$uri = new \Uri\Rfc3986\Uri("https://192.0.2.1/");
+echo $uri->getHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+192.0.2.1
 ]]>
    </screen>
   </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipv6">
+   <title>Формат IPv6-адресов</title>
+   <simpara>
+    Метод приводит шестнадцатеричные буквы к нижнему регистру, но в остальном
+    сохраняет написание IPv6-адреса. Поэтому эквивалентные IPv6-адреса
+    различаются по строковому представлению.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$uri = new \Uri\Rfc3986\Uri("https://[2001:0DB8:0:0:0:0:0:1]/");
+echo $uri->getHost(), "\n";
+
+$uri = new \Uri\Rfc3986\Uri("https://[::FFFF:192.0.2.1]/");
+echo $uri->getHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[2001:0db8:0:0:0:0:0:1]
+[::ffff:192.0.2.1]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.ipvfuture">
+   <title>Формат IPvFuture-адресов</title>
+   <simpara>
+    Внутри квадратных скобок литерал IPvFuture начинается с символа
+    <literal>v</literal>, за которым следуют одна или больше шестнадцатеричных
+    цифр номера версии, точка и сам адрес.
+    Метод приводит буквы внутри скобок к нижнему регистру.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$uri = new \Uri\Rfc3986\Uri("https://[v1.Example:ABC]/");
+echo $uri->getHost(), "\n";
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+[v1.example:abc]
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.empty">
+   <title>Пустой хост</title>
+   <simpara>
+    Двойной слеш <literal>//</literal> открывает компонент authority.
+    Путь начинается со следующего слеша, поэтому хостом становится пустая строка.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$uri = new \Uri\Rfc3986\Uri("demo:///path");
+var_dump($uri->getHost());
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+string(0) ""
+]]>
+   </screen>
+  </example>
+  <example xml:id="uri-rfc3986-uri.gethost.example.absent">
+   <title>URI без хоста</title>
+   <simpara>
+    В URI <literal>demo:/path</literal> часть <literal>demo</literal> — схема,
+    а <literal>/path</literal> — путь. Из-за пропуска компонента authority
+    метод возвращает &null;.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$uri = new \Uri\Rfc3986\Uri("demo:/path");
+var_dump($uri->getHost());
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
+]]>
+   </screen>
+  </example>
+ </refsect1>
+
+ <refsect1 role="notes">
+  &reftitle.notes;
+  <caution>
+   <simpara>
+    Из одной и той же строки одни URL-парсеры извлекают один хост, а остальные — другой,
+    поэтому и для проверки URL-адреса на принадлежность белым или чёрным спискам по хосту, который возвращает метод,
+    и при получении данных по URL-адресу обязательно определяют один и тот же парсер, например через установку
+    значения <classname>Uri\Rfc3986\Uri</classname> для опции HTTP-контекста
+    <link linkend="context.http.uri-parser-class"><parameter>uri_parser_class</parameter></link>.
+   </simpara>
+  </caution>
  </refsect1>
 
  <refsect1 role="seealso">

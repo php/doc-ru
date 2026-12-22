@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 3abd17e61d5022d503604cc06894254e3281acf5 Maintainer: mch Status: ready -->
+<!-- EN-Revision: a279e741d9d16e3a0f72656b75662b2c87ddac1b Maintainer: mch Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="context.http" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" annotations="verify_info:false" role="stream_context_option">
  <refnamediv>
@@ -15,7 +15,7 @@
   </para>
  </refsect1>
 
- <refsect1 role="options"><!-- {{{ -->
+ <refsect1 role="options">
   &reftitle.options;
   <para>
    <variablelist>
@@ -107,15 +107,13 @@
       <type>bool</type>
      </term>
      <listitem>
-      <para>
+      <simpara>
        Со значением &true; при формировании запроса
        запрашивается весь URI,
-       например: <literal>GET
-       http://www.example.com/path/to/file.html
-       HTTP/1.0</literal>.
-       Некоторые прокси-серверы требуют указывать весь идентификатор,
+       например: <literal>GET http://www.example.com/path/to/file.html HTTP/1.1</literal>.
+       Отдельные прокси-серверы требуют указывать весь идентификатор,
        хотя это нестандартный формат запроса.
-      </para>
+      </simpara>
       <para>
        По умолчанию &false;.
       </para>
@@ -130,12 +128,17 @@
       <para>
        Опция указывает, следовать ли перенаправлениям заголовка
        <literal>Location</literal>.
-       Чтобы отключить, устанавливают значение
-       <literal>0</literal>.
+       Значение <literal>0</literal>
+       отключает следование перенаправлениям.
       </para>
-      <para>
-       По умолчанию — <literal>1</literal>.
-      </para>
+      <simpara>
+       Пропуск опции указывает следовать перенаправлениям только
+       при ответах с кодами <literal>300</literal>, <literal>301</literal>, <literal>302</literal>,
+       <literal>303</literal>, <literal>307</literal> и <literal>308</literal>.
+       При установке значения <literal>1</literal> код ответа не проверяется
+       и выполняется переход по адресу в заголовке ответа
+       <literal>Location</literal>.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry xml:id="context.http.max-redirects">
@@ -145,13 +148,12 @@
      </term>
      <listitem>
       <para>
-       Максимальное количество перенаправлений,
-       которым можно следовать. Значение
-       <literal>1</literal> или
-       меньше означает, что перенаправления не выполняются.
+       Предельное количество перенаправлений.
+       Значение <literal>1</literal> или меньше означает,
+       что перенаправления не выполняются.
       </para>
       <para>
-       По умолчанию <literal>20</literal>.
+       Значение по умолчанию — <literal>20</literal>.
       </para>
      </listitem>
     </varlistentry>
@@ -164,10 +166,11 @@
       <para>
        Версия HTTP-протокола.
       </para>
-      <para>
+      <simpara>
        С PHP 8.0.0 значение по умолчанию — <literal>1.1</literal>;
-       до этой версии значение по умолчанию равнялось <literal>1.0</literal>.
-      </para>
+       раньше значение по умолчанию равнялось <literal>1.0</literal>.
+       Для отправки запросов по протоколу HTTP/1.0 устанавливают значение <literal>1.0</literal>.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry xml:id="context.http.timeout">
@@ -199,18 +202,67 @@
        статусах завершения.
       </para>
       <para>
-       По умолчанию — &false;.
+       Значение по умолчанию — &false;.
       </para>
+     </listitem>
+    </varlistentry>
+    <varlistentry xml:id="context.http.uri-parser-class">
+     <term>
+      <parameter>uri_parser_class</parameter>
+      <type>string</type> или <type>null</type>
+     </term>
+     <listitem>
+      <simpara>
+       Класс для разбора URI. При установке значения &null; адрес разбирает устаревший механизм
+       на основе функции <function>parse_url</function>. Допустимые значения —
+       <classname>Uri\Rfc3986\Uri</classname> для разбора по стандарту RFC 3986
+       и <classname>Uri\WhatWg\Url</classname> — по стандарту WHATWG URL.
+       Пользовательские реализации классов не поддерживаются.
+      </simpara>
+      <simpara>
+       Значение по умолчанию — &null;.
+      </simpara>
+      <caution>
+       <simpara>
+        Стандарты интерпретации адресов меняются от одного парсера URL-адресов к другому.
+        Проверка URL одним парсером, а разбор другим перед получением данных по проверенному адресу
+        создаёт риск обхода проверки. Парсер по умолчанию на основе функции <function>parse_url</function>
+        не соответствует установленным стандартам и пропускает некорректные URL.
+        При настройке контекста для получения данных в опции указывают тот же класс парсера, который проверял адрес.
+       </simpara>
+      </caution>
      </listitem>
     </varlistentry>
    </variablelist>
   </para>
- </refsect1><!-- }}} -->
+ </refsect1>
 
- <refsect1 role="examples"><!-- {{{ -->
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.5.0</entry>
+      <entry>
+       Добавили опцию <parameter>uri_parser_class</parameter>.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
+ </refsect1>
+
+ <refsect1 role="examples">
   &reftitle.examples;
   <para>
-   <example xml:id="context.http.example-post"><!-- {{{ -->
+   <example xml:id="context.http.example-post">
     <title>Пример получения страницы и отправки данных методом POST</title>
     <programlisting role="php">
 <![CDATA[
@@ -235,13 +287,12 @@ $context = stream_context_create($opts);
 
 $result = file_get_contents('http://example.com/submit.php', false, $context);
 
-?>
 ]]>
     </programlisting>
-   </example><!-- }}} -->
+   </example>
   </para>
   <para>
-   <example xml:id="context.http.example-fetch-ignore-redirect"><!-- {{{ -->
+   <example xml:id="context.http.example-fetch-ignore-redirect">
     <title>Пример игнорирования перенаправлений, но с получением заголовков и контента</title>
     <programlisting role="php">
 <![CDATA[
@@ -268,12 +319,60 @@ var_dump(stream_get_meta_data($stream));
 var_dump(stream_get_contents($stream));
 fclose($stream);
 
-?>
 ]]>
     </programlisting>
-   </example><!-- }}} -->
+   </example>
   </para>
- </refsect1><!-- }}} -->
+  <example xml:id="context.http.example-protocol-version">
+   <title>Отправка запросов по протоколу HTTP/1.0</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$context = stream_context_create([
+    'http' => [
+        'protocol_version' => 1.0,
+    ],
+]);
+
+$result = file_get_contents('http://example.com/', false, $context);
+
+]]>
+   </programlisting>
+  </example>
+  <example xml:id="context.http.example-uri-parser-class">
+   <title>Получение данных по URL с разбором адреса тем же парсером, который проверял хост</title>
+   <simpara>
+    Класс <classname>Uri\WhatWg\Url</classname> трактует обратный слеш как конец имени хоста,
+    тогда как парсер по умолчанию берёт имя хоста после символа
+    <literal>@</literal>. С опцией <parameter>uri_parser_class</parameter> запрос
+    отправляется на адрес <literal>allowed.example</literal>, а при пропуске опции —
+    на адрес <literal>other.example</literal>.
+   </simpara>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$input = 'http://allowed.example\@other.example/';
+
+$url = new \Uri\WhatWg\Url($input);
+var_dump($url->getAsciiHost());            // string(15) "allowed.example"
+var_dump(parse_url($input, PHP_URL_HOST)); // string(13) "other.example"
+
+if ($url->getAsciiHost() === 'allowed.example') {
+    $context = stream_context_create([
+        'http' => [
+            'uri_parser_class' => \Uri\WhatWg\Url::class,
+        ],
+    ]);
+
+    $result = file_get_contents($input, false, $context);
+}
+
+]]>
+   </programlisting>
+  </example>
+ </refsect1>
 
  <refsect1 role="notes">
   &reftitle.notes;
