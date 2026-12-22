@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EN-Revision: 9465799d7989a93b7df2ddf6ab211e32435eacbb Maintainer: malferov Status: ready -->
+<!-- Reviewed: no -->
+<chapter xml:id="install.docker" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
+ <title>Установка через Docker</title>
+
+ <simpara>
+  PHP запускают в контейнере без установки на хостовую машину
+  через <link xlink:href="https://hub.docker.com/_/php">образ php на Docker Hub</link>.
+  Официальный образ Docker поддерживает сообщество Docker.
+  Теги образа задают версию PHP и вариант сборки наподобие
+  <literal>cli</literal>, <literal>fpm</literal> или <literal>apache</literal>.
+  Полный список тегов приводит страница образа.
+ </simpara>
+
+ <sect1 xml:id="install.docker.cli" annotations="chunk:false">
+  <title>Запуск скрипта в командной строке</title>
+  <simpara>
+   Следующая команда запускает файл <filename>script.php</filename>
+   из текущего каталога
+   <link linkend="features.commandline">в интерфейсе командной строки PHP</link>.
+   После завершения скрипта контейнер удаляется.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run --rm --init -v .:/app -w /app php:8.6-cli php script.php
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.apache" annotations="chunk:false">
+  <title>Запуск веб-сайта на Apache</title>
+  <simpara>
+   Вариант сборки <literal>apache</literal> обслуживает файлы из каталога
+   <filename>/var/www/html</filename>. Следующая команда открывает доступ к текущему
+   каталогу по адресу <literal>http://localhost:8080/</literal> только для локальной
+   машины. Корневому URL-адресу требуется файл <filename>index.php</filename>
+   или <filename>index.html</filename>. Веб-сервер останавливают командой
+   <command>docker stop my-website</command>.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker run -d --rm --name my-website -p 127.0.0.1:8080:80 -v .:/var/www/html php:8.6-apache
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+
+ <sect1 xml:id="install.docker.extensions" annotations="chunk:false">
+  <title>Добавление модулей</title>
+  <simpara>
+   Модуль из исходного кода PHP, который не включили в образ,
+   добавляют в файле <filename>Dockerfile</filename> встроенным скриптом <command>docker-php-ext-install</command>.
+   Отдельным модулям предварительно устанавливают
+   системные библиотеки. Сторонние модули устанавливают
+   отдельно, например через <link linkend="install.pie">PIE</link>.
+  </simpara>
+  <example>
+   <title>Файл <filename>Dockerfile</filename> для добавления модуля <literal>pdo_mysql</literal></title>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN docker-php-ext-install pdo_mysql
+]]>
+   </programlisting>
+  </example>
+  <simpara>
+   Затем образ собирают и запускают вместо официального.
+   Для веб-сайта файл <filename>Dockerfile</filename> начинают со строки
+   <literal>php:8.6-apache</literal>.
+  </simpara>
+  <informalexample>
+   <programlisting role="shell">
+<![CDATA[
+docker build -t my-php .
+docker run --rm --init -v .:/app -w /app my-php php script.php
+]]>
+   </programlisting>
+  </informalexample>
+  <simpara>
+   Пакетный менеджер <link linkend="install.composer">Composer</link> не входит в образ.
+  </simpara>
+ </sect1>
+
+ <sect1 xml:id="install.docker.ini" annotations="chunk:false">
+  <title>Настройка</title>
+  <simpara>
+   Образ содержит файлы <filename>php.ini-development</filename>
+   и <filename>php.ini-production</filename> в каталоге, на который указывает переменная
+   окружения <envar>PHP_INI_DIR</envar>, но файл
+   <link linkend="configuration.file"><filename>php.ini</filename></link> по умолчанию не подключается.
+   В файле <filename>Dockerfile</filename> записывают инструкцию, которая при сборке образа
+   подключает файл конфигурации как <filename>php.ini</filename>.
+  </simpara>
+  <informalexample>
+   <programlisting role="dockerfile">
+<![CDATA[
+FROM php:8.6-cli
+RUN mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+]]>
+   </programlisting>
+  </informalexample>
+ </sect1>
+</chapter>
