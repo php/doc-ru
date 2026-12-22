@@ -31,9 +31,9 @@
      <term><parameter>distinguished_names</parameter></term>
      <listitem>
       <para>
-       Уникальное имя (Distinguished Name) или поля субъекта для
-       сертификата.
-       Параметр <parameter>distinguished_names</parameter> — это ассоциативный массив,
+       Уникальное имя (Distinguished Name) или поля субъекта
+       для сертификата.
+       Параметр <parameter>distinguished_names</parameter> — ассоциативный массив,
        в котором ключи представляют имена атрибутов уникальных имён,
        а значения могут быть либо строками (для одного значения),
        либо массивами (если необходимо установить несколько значений).
@@ -173,8 +173,8 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Функция возвращает <acronym>CSR</acronym> в случае успешного выполнения,
-   &true;, в случае успешного создания <acronym>CSR</acronym>, но при возникновении ошибки подписания&return.falseforfailure;.
+   Функция возвращает объект <acronym>CSR</acronym>-запроса, если выполнилась успешно,
+   &true;, если <acronym>CSR</acronym> создался, но подписать запрос не получилось,&return.falseforfailure;.
   </para>
  </refsect1>
 
@@ -193,14 +193,14 @@
        <entry>8.4.0</entry>
        <entry>
         Ассоциативный массив <parameter>distinguished_names</parameter> теперь поддерживает
-        массивы в качестве значений, что позволяет указывать несколько значений для одного атрибута.
+        массивы в качестве значений, что разрешает указывать несколько значений для одного атрибута.
        </entry>
       </row>
       <row>
        <entry>8.4.0</entry>
        <entry>
         Параметр <parameter>extra_attributes</parameter> теперь правильно устанавливает атрибуты CSR,
-        а не изменяет уникальное имя субъекта, как это было ранее.
+        а не изменяет уникальное имя субъекта, как делал раньше.
        </entry>
       </row>
       <row>
@@ -213,15 +213,15 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       <parameter>private_key</parameter> теперь принимает экземпляр <classname>OpenSSLAsymmetricKey</classname>;
-       ранее принимался ресурс (&resource;) типа <literal>OpenSSL key</literal>.
+       Параметр <parameter>private_key</parameter> теперь принимает объект <classname>OpenSSLAsymmetricKey</classname>;
+       раньше принимался ресурс (&resource;) типа <literal>OpenSSL key</literal>.
       </entry>
      </row>
       <row>
        <entry>7.1.0</entry>
        <entry>
         Параметр <parameter>options</parameter> теперь поддерживает
-        <literal>curve_name</literal>.
+        ключ <literal>curve_name</literal>.
        </entry>
       </row>
      </tbody>
@@ -238,10 +238,9 @@
 <![CDATA[
 <?php
 
-// для сервера сертификации SSL, commonName является доменным именем
-// для сертификатов S/MIME, commonName является владельцем расположения адреса email
-// и поля идентификации относятся к владельцу домена или электронной почты,
-// подлежащим защите
+// Для SSL-сертификатов серверов параметр commonName — доменное имя для защиты.
+// Для сертификатов электронной почты S/MIME параметр commonName — владелец адреса электронной почты.
+// Поля местоположения и идентификации относятся к владельцу защищаемого домена или адреса электронной почты
 $dn = array(
     "countryName" => "GB",
     "stateOrProvinceName" => "Somerset",
@@ -269,10 +268,11 @@ openssl_csr_export($csr, $csrout) and var_dump($csrout);
 openssl_x509_export($x509, $certout) and var_dump($certout);
 openssl_pkey_export($privkey, $pkeyout, "mypassword") and var_dump($pkeyout);
 
-// Покажем возникшие ошибки, если они были
+// Покажем ошибки, если возникают
 while (($e = openssl_error_string()) !== false) {
     echo $e . "\n";
 }
+
 ]]>
     </programlisting>
    </example>
@@ -300,10 +300,10 @@ $csr = openssl_csr_new($subject, $private_key, array('digest_alg' => 'sha384'));
 $x509 = openssl_csr_sign($csr, null, $private_key, $days=365, array('digest_alg' => 'sha384'));
 openssl_x509_export_to_file($x509, 'ecc-cert.pem');
 openssl_pkey_export_to_file($private_key, 'ecc-private.key');
+
 ]]>
     </programlisting>
    </example>
-
 
   </para>
  </refsect1>
