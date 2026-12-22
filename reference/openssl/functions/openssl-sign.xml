@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 9a8c593c09cf7d84085989e42f3b2b23536279db Maintainer: rjhdby Status: ready -->
+<!-- EN-Revision: 8f0497db96d4f5d705fe386c61a3b2386e02d3f6 Maintainer: rjhdby Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.openssl-sign" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -13,15 +13,16 @@
    <type>bool</type><methodname>openssl_sign</methodname>
    <methodparam><type>string</type><parameter>data</parameter></methodparam>
    <methodparam><type>string</type><parameter role="reference">signature</parameter></methodparam>
-   <methodparam><type class="union"><type>OpenSSLAsymmetricKey</type><type>OpenSSLCertificate</type><type>array</type><type>string</type></type><parameter>private_key</parameter></methodparam>
+   <methodparam><modifier role="attribute">#[\SensitiveParameter]</modifier><type class="union"><type>OpenSSLAsymmetricKey</type><type>OpenSSLCertificate</type><type>array</type><type>string</type></type><parameter>private_key</parameter></methodparam>
    <methodparam choice="opt"><type class="union"><type>string</type><type>int</type></type><parameter>algorithm</parameter><initializer><constant>OPENSSL_ALGO_SHA1</constant></initializer></methodparam>
    <methodparam choice="opt"><type>int</type><parameter>padding</parameter><initializer>0</initializer></methodparam>
   </methodsynopsis>
   <para>
    Функция <function>openssl_sign</function> вычисляет подпись
-   для данных <parameter>data</parameter> путём генерации закрытым ключом
-   <parameter>private_key</parameter> криптографического
-   цифрового слепка. Обратите внимание, что сами данные не шифруются.
+   для данных <parameter>data</parameter>
+   через генерацию закрытым ключом <parameter>private_key</parameter>
+   криптографического цифрового слепка.
+   Обратите внимание: сами данные не шифруются.
   </para>
  </refsect1>
 
@@ -41,39 +42,57 @@
      <term><parameter>signature</parameter></term>
      <listitem>
       <para>
-       В случае успешного выполнения функция поместит подпись в переменную,
-       которую задали в параметре <parameter>signature</parameter>.
+       Функция заполнит параметр <parameter>signature</parameter> подписью,
+       если выполнится успешно.
       </para>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>private_key</parameter></term>
      <listitem>
-      <para>
+      <simpara>
        Экземпляр класса <classname>OpenSSLAsymmetricKey</classname> — ключ, который вернула
        функция <function>openssl_get_privatekey</function>.
-      </para>
-      <para>
+      </simpara>
+      <simpara>
        Строка (<type>string</type>) — ключ в формате <acronym>PEM</acronym>.
-      </para>
+      </simpara>
+      <simpara>
+       Массив (<type>array</type>) — зашифрованный ключ и парольная фраза в виде
+       <literal>array($key, $passphrase)</literal>, где переменная <varname>$key</varname> —
+       ключ в формате <acronym>PEM</acronym> или строка вида
+       <filename>file://path/to/key.pem</filename>.
+      </simpara>
+      <simpara>
+       Подробности описывает раздел
+       «<link linkend="openssl.certparams">Параметры открытого и закрытого ключей</link>».
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>algorithm</parameter></term>
      <listitem>
-      <para>
-       Целое число (<type>int</type>) — один <link linkend="openssl.signature-algos">из алгоритмов подписи</link>.
-      </para>
+      <simpara>
+       Целое число (<type>int</type>) — <link linkend="openssl.signature-algos">алгоритм дайджеста</link>
+       или <literal>0</literal> для алгоритмов подписи, которым не требуется параметр алгоритма дайджеста.
+       Значение <literal>0</literal> доступно, только если PHP скомпилирован с OpenSSL 3.0 или новее.
+      </simpara>
       <para>
        Строка (<type>string</type>) — корректная строка, которую вернула функция <function>openssl_get_md_methods</function>,
-       например, «sha256WithRSAEncryption» или «sha384».
+       например, "sha256WithRSAEncryption" или "sha384".
       </para>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>padding</parameter></term>
      <listitem>
-      <simpara>Схема дополнения PSS (англ. Probabilistic Signature Scheme — вероятностная схема подписи) алгоритма RSA.</simpara>
+      <simpara>
+       Схема дополнения RSA-PSS (англ. Probabilistic Signature Scheme —
+       вероятностная схема подписи), которую требуется применить. Значением
+       выступает либо константа <constant>OPENSSL_PKCS1_PADDING</constant>,
+       либо константа <constant>OPENSSL_PKCS1_PSS_PADDING</constant>,
+       либо <literal>0</literal>.
+      </simpara>
      </listitem>
     </varlistentry>
    </variablelist>
@@ -107,7 +126,7 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Параметр <parameter>private_key</parameter> теперь принимает экземпляр класса <classname>OpenSSLAsymmetricKey</classname>
+       Параметр <parameter>private_key</parameter> теперь принимает объект <classname>OpenSSLAsymmetricKey</classname>
        или <classname>OpenSSLCertificate</classname>;
        раньше принимался ресурс (&resource;) типа <literal>OpenSSL key</literal> или <literal>OpenSSL X.509</literal>.
       </entry>
@@ -136,6 +155,7 @@ openssl_sign($data, $signature, $pkeyid);
 
 // Высвобождаем ресурс ключа
 openssl_free_key($pkeyid);
+
 ]]>
     </programlisting>
    </example>
@@ -145,7 +165,7 @@ openssl_free_key($pkeyid);
 <![CDATA[
 <?php
 
-// Данные для генерации сигнатуры
+// Данные для генерации подписи
 $data = 'my data';
 
 // Создаём новую пару открытый/закрытый ключ
@@ -171,6 +191,7 @@ file_put_contents('signature.dat', $signature);
 $r = openssl_verify($data, $signature, $public_key_pem, "sha256WithRSAEncryption");
 
 var_dump($r);
+
 ]]>
     </programlisting>
    </example>

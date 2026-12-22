@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: e5ab2937efd9b1d7184993e0fdfa957893f7f827 Maintainer: rjhdby Status: ready -->
+<!-- EN-Revision: c74bce7576658b8a86497eb3f5632a8b17735b08 Maintainer: rjhdby Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.openssl-decrypt" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -20,8 +20,8 @@
    <methodparam choice="opt"><type>string</type><parameter>aad</parameter><initializer>""</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Функция берёт необработанную или кодированную в base64 строку и расшифровывает её
-   заданным методом и кодовой фразой.
+   Функция берёт необработанную или закодированную в Base64 строку и расшифровывает
+   заданным методом и парольной фразой.
   </para>
 
  </refsect1>
@@ -51,15 +51,16 @@
      <term><parameter>passphrase</parameter></term>
      <listitem>
       <para>
-       Кодовая фраза. Если кодовая фраза короче, чем ожидалось, она заполняется символами <literal>NUL</literal>;
-       если кодовая фраза длиннее, чем ожидалось, она усекается.
+       Парольная фраза. Функция без предупреждения дополняет фразу символами <literal>NUL</literal>,
+       если фраза короче ожидаемой длины;
+       при превышении длины функция без предупреждения усекает фразу.
       </para>
       <caution>
        <simpara>
-        Для параметра <parameter>passphrase</parameter> не используется функция извлечения ключа,
-        как можно предположить из его названия.
-        Единственная операция, которая используется, – это заполнение символами
-        <literal>NUL</literal> или усечение, если длина отличается от ожидаемой.
+        Функция не применяет к параметру <parameter>passphrase</parameter> алгоритмы
+        формирования ключа, как предполагает название параметра.
+        Единственная операция над строкой — дополнение символами <literal>NUL</literal>
+        или усечение, если длина отличается от ожидаемой.
        </simpara>
       </caution>
      </listitem>
@@ -67,38 +68,43 @@
     <varlistentry>
      <term><parameter>options</parameter></term>
      <listitem>
-      <para>
-       <parameter>options</parameter> можно задать одной из констант:
+      <simpara>
+       Параметр <parameter>options</parameter> — побитовая дизъюнкция флагов
        <constant>OPENSSL_RAW_DATA</constant>,
        <constant>OPENSSL_ZERO_PADDING</constant>
-       или <constant>OPENSSL_DONT_ZERO_PAD_KEY</constant>.
-      </para>
+       и <constant>OPENSSL_DONT_ZERO_PAD_KEY</constant>.
+      </simpara>
+      <simpara>
+       При установке флага <constant>OPENSSL_RAW_DATA</constant> функция ожидает
+       в параметре <parameter>data</parameter> необработанный
+       двоичный шифротекст, а если флаг не установили, функция ожидает в параметре
+       <parameter>data</parameter> данные в кодировке Base64.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>iv</parameter></term>
      <listitem>
-      <para>
-       Ненулевой (non-&null;) инициализирующий вектор.
-       Если IV короче, чем ожидалось, он заполняется символами <literal>NUL</literal>
-       и выдаётся предупреждение;
-       если кодовая фраза длиннее, чем ожидалось, он усекается и выдаётся предупреждение.
-      </para>
+      <simpara>
+       Вектор инициализации, который не равен &null;. Функция дополняет
+       вектор символами <literal>NUL</literal> и выдаёт предупреждение,
+       если вектор короче ожидаемой длины; при превышении длины функция усекает вектор и выдаёт предупреждение.
+      </simpara>
      </listitem>
     </varlistentry>
     <varlistentry>
      <term><parameter>tag</parameter></term>
      <listitem>
       <para>
-       Тег аутентификации в режиме шифрования AEAD. Если он некорректен, то
-       аутентификация завершится неудачей и функция вернёт &false;.
+       Тег аутентификации в режиме шифрования AEAD. При передаче недопустимого тега
+       аутентификация не проходит и функция возвращает &false;.
       </para>
       <caution>
        <simpara>
-        Длина <parameter>tag</parameter> не проверяется функцией.
-        Вызывающая сторона несёт ответственность за то, чтобы длина тега
-        соответствовала длине тега, полученного при вызове <function>openssl_encrypt</function>.
-        В противном случае дешифрование может быть успешным, если данный тег
+        Функция не проверяет длину значения параметра <parameter>tag</parameter>.
+        За совпадение длины тега в параметре с длиной тега, который получили
+        при вызове функции <function>openssl_encrypt</function>, отвечает вызывающий код,
+        иначе расшифровка завершится успешно, даже если переданный тег
         совпадает только с началом правильного тега.
        </simpara>
       </caution>
@@ -119,8 +125,15 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Функция возвращает расшифрованную строку&return.falseforfailure;.
+   Функция возвращает расшифрованную строку, если выполнилась успешно,&return.falseforfailure;.
   </para>
+  <note>
+   &note.openssl.legacy-provider;
+   <simpara>
+    При попытке указать недоступный алгоритм функция возвращает &false;,
+    а причину ошибки читают функцией <function>openssl_error_string</function>.
+   </simpara>
+  </note>
  </refsect1>
 
  <refsect1 role="errors">
@@ -149,7 +162,7 @@
      <row>
       <entry>8.1.0</entry>
       <entry>
-       Параметр <parameter>tag</parameter> теперь принимает значение null.
+       Параметр <parameter>tag</parameter> теперь принимает значение &null;.
       </entry>
      </row>
      <row>
