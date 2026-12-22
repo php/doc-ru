@@ -18,11 +18,11 @@
    <methodparam choice="opt"><type>int</type><parameter>padding</parameter><initializer>0</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Функция <function>openssl_verify</function> проверяет, корректна ли подпись
-   <parameter>signature</parameter> для данных
-   <parameter>data</parameter> и открытого ключа
-   <parameter>public_key</parameter>. Открытый ключ должен соответствовать
-   закрытому ключу, с которым генерировалась подпись.
+   Функция <function>openssl_verify</function> проверяет подлинность
+   подписи <parameter>signature</parameter>
+   для данных <parameter>data</parameter>
+   открытым ключом <parameter>public_key</parameter>. Подпись пройдёт проверку, только если
+   открытый ключ составляет пару с закрытым ключом, которым подписали данные.
   </para>
  </refsect1>
 
@@ -55,7 +55,7 @@
        которая содержит ключ, который подготовила функция <function>openssl_get_publickey</function>.
       </para>
       <para>
-       Строка с ключом в формате <acronym>PEM</acronym>. Примерно такого вида <literal>-----BEGIN PUBLIC KEY-----
+       Строка с ключом в формате <acronym>PEM</acronym>, например: <literal>-----BEGIN PUBLIC KEY-----
        MIIBCgK...</literal>.
       </para>
      </listitem>
@@ -64,13 +64,13 @@
      <term><parameter>algorithm</parameter></term>
      <listitem>
       <simpara>
-       Целое число, которое соответствует одному из <link linkend="openssl.signature-algos">алгоритмов дайджеста</link>,
-       или <literal>0</literal> для алгоритмов подписи, которые не принимают
-       алгоритм дайджеста в качестве параметра. Значение <literal>0</literal>
-       доступно, только если PHP скомпилирован с OpenSSL 3.0 или новее.
+       Целое число (<type>int</type>) — <link linkend="openssl.signature-algos">алгоритм дайджеста</link>
+       или <literal>0</literal> для алгоритмов подписи, которым не требуется параметр алгоритма дайджеста.
+       Значение <literal>0</literal> доступно, только если PHP скомпилирован с OpenSSL 3.0 или новее.
       </simpara>
       <para>
-       Строка, которую вернула функция <function>openssl_get_md_methods</function>, например «sha1WithRSAEncryption» или «sha512».
+       Строка (<type>string</type>) — допустимая строка,
+       которую вернула функция <function>openssl_get_md_methods</function>, например "sha1WithRSAEncryption" или "sha512".
       </para>
      </listitem>
     </varlistentry>
@@ -93,15 +93,15 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Функция возвращает 1, если подпись корректная, 0, если нет, и -1 или &false;, если возникла ошибка.
+   Функция возвращает 1, если подпись корректна, 0, если некорректна, и -1 или &false;, если возникла ошибка.
   </para>
   <warning>
    <simpara>
     И значение успеха, и значение ошибки
     <link linkend="language.types.boolean.casting">приводятся к &true;</link>,
     поэтому простая проверка вида <code>if (openssl_verify(...))</code>
-    принимает ошибку за успешную проверку. Результат необходимо строго
-    сравнивать с <literal>1</literal>.
+    принимает ошибку за успешную проверку. Результат строго
+    сравнивают с <literal>1</literal>.
    </simpara>
   </warning>
  </refsect1>
@@ -126,7 +126,7 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Параметр <parameter>public_key</parameter> теперь принимает экземпляр класса <classname>OpenSSLAsymmetricKey</classname>
+       Параметр <parameter>public_key</parameter> теперь принимает объект <classname>OpenSSLAsymmetricKey</classname>
        или <classname>OpenSSLCertificate</classname>;
        раньше принимался ресурс (&resource;) с типом <literal>OpenSSL key</literal> или <literal>OpenSSL X.509</literal>.
       </entry>
@@ -147,22 +147,23 @@
 
 // Переменные $data и $signature содержат данные и подпись
 
-// Извлекаем открытый ключ из сертификата и подготавливаем его
+// Извлекаем открытый ключ из сертификата для подготовки
 $pubkeyid = openssl_pkey_get_public("file://src/openssl-0.9.6/demos/sign/cert.pem");
 
 // Проверяем, корректна ли подпись
 $ok = openssl_verify($data, $signature, $pubkeyid);
 
 if ($ok === 1) {
-    echo "Подпись корректная";
+    echo "Подпись корректна";
 } elseif ($ok === 0) {
-    echo "Подпись некорректная";
+    echo "Подпись некорректна";
 } else {
-    echo "Произошла какая-то ошибка, печаль :(";
+    echo "Возникла ошибка проверки подписи";
 }
 
 // Высвобождаем ресурсы ключа
 openssl_free_key($pubkeyid);
+
 ]]>
     </programlisting>
    </example>
@@ -191,12 +192,13 @@ openssl_sign($data, $signature, $private_key_res, "sha256WithRSAEncryption");
 $ok = openssl_verify($data, $signature, $public_key_res, OPENSSL_ALGO_SHA256);
 
 if ($ok === 1) {
-    echo "корректна";
+    echo "Подпись корректна";
 } elseif ($ok === 0) {
-    echo "некорректна";
+    echo "Подпись некорректна";
 } else {
-    echo "ошибка: ".openssl_error_string();
+    echo "Ошибка: ".openssl_error_string();
 }
+
 ]]>
     </programlisting>
    </example>
