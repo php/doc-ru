@@ -155,7 +155,7 @@ php phd/render.php --docbook doc-base/.manual.xml --package PHP --format xhtml
 | Commit                          | Фиксация (например, транзакции)                                       |
 | Default, by default             | По умолчанию (без дефиса)                                             |
 | Deprecated                      | Устарел, устарела, устарело                                           |
-| Directory                       | Директория                                                            |
+| Directory                       | Каталог или директория                                                |
 | Download                        | Скачать (не то же, что «загрузить», см. Load)                         |
 | Entry                           | Элемент (существительное, для массивов, списков и прочих структур)    |
 | Expression                      | Выражение                                                             |
