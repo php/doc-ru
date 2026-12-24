@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 40906725410aac6fe8cac4913a557a1784bf04b9 Maintainer: sergey Status: ready -->
+<!-- EN-Revision: 93338e59c429aaace224cec8359c81b03f3f3b9d Maintainer: sergey Status: ready -->
 <!-- Reviewed: no -->
 <refentry xmlns="http://docbook.org/ns/docbook" xml:id="function.snmp-set-valueretrieval">
  <refnamediv>
   <refname>snmp_set_valueretrieval</refname>
   <refpurpose>
-   Определяет метод возврата значений SNMP
+   Определяет способ возврата значений SNMP
   </refpurpose>
  </refnamediv>
 
@@ -26,24 +26,26 @@
     </term>
     <listitem>
      <table>
-      <title>Типы</title>
+      <title>Способы возврата значений</title>
       <tgroup cols="2">
        <tbody>
         <row>
          <entry>SNMP_VALUE_LIBRARY</entry>
-         <entry>Возвращаемые значения будут такими же, как возвращаемые библиотекой Net-SNMP.</entry>
+         <entry>Функция возвращает исходные значения, которые получила от библиотеки Net-SNMP.</entry>
         </row>
         <row>
          <entry>SNMP_VALUE_PLAIN</entry>
-         <entry>Возвращаемые значения будут простыми значениями без информации о типах SNMP.</entry>
+         <entry>Функция возвращает только значения без информации о типах SNMP.</entry>
         </row>
         <row>
          <entry>SNMP_VALUE_OBJECT</entry>
          <entry>
-          Возвращаемые значения будут объектами со свойствами <literal>value</literal> and <literal>type</literal>, где последнее
-          является одной из констант <constant>SNMP_OCTET_STR</constant>, <constant>SNMP_COUNTER</constant> и т.д.
-          Способ возврата <literal>value</literal> зависит от того, какая из констант
-          <constant>SNMP_VALUE_LIBRARY</constant>, <constant>SNMP_VALUE_PLAIN</constant> установлена.
+          Функция возвращает объекты со свойствами <literal>value</literal> и <literal>type</literal>.
+          Значение свойства <literal>type</literal> — константа наподобие
+          <constant>SNMP_OCTET_STR</constant> или <constant>SNMP_COUNTER</constant>.
+          Формат свойства <literal>value</literal> определяется константой
+          <constant>SNMP_VALUE_LIBRARY</constant> или <constant>SNMP_VALUE_PLAIN</constant>,
+          которую передали в битовой маске.
          </entry>
         </row>
        </tbody>
@@ -72,7 +74,7 @@
      </row>
     </thead>
     <tbody>
-     &return.type.true;
+     &return.type.true.83;
     </tbody>
    </tgroup>
   </informaltable>
@@ -81,45 +83,43 @@
  <refsect1 role="examples">
   &reftitle.examples;
   <example>
-   <title>Пример использования
-    <function>snmp_set_valueretrieval</function>
-   </title>
+   <title>Пример установки способа возврата SNMP-значений функцией <function>snmp_set_valueretrieval</function></title>
    <programlisting role="php">
 <![CDATA[
 <?php
- snmp_set_valueretrieval(SNMP_VALUE_LIBRARY);
- $ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
- // $ret = "STRING: lo"
 
- snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
- $ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
- // $ret = "lo";
+snmp_set_valueretrieval(SNMP_VALUE_LIBRARY);
+$ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
+// Переменная $ret получит значение "STRING: lo"
 
- snmp_set_valueretrieval(SNMP_VALUE_OBJECT);
- $ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
- // stdClass Object
- // (
- //   [type] => 4        <-- SNMP_OCTET_STR, смотрите константы
- //   [value] => lo
- // )
+snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
+$ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
+// Переменная $ret получит значение "lo";
 
- snmp_set_valueretrieval(SNMP_VALUE_OBJECT | SNMP_VALUE_PLAIN);
- $ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
- // stdClass Object
- // (
- //   [type] => 4        <-- SNMP_OCTET_STR, смотрите константы
- //   [value] => lo
- // )
+snmp_set_valueretrieval(SNMP_VALUE_OBJECT);
+$ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
+// stdClass Object
+// (
+//   [type] => 4        <-- SNMP_OCTET_STR, см. описание констант
+//   [value] => lo
+// )
 
- snmp_set_valueretrieval(SNMP_VALUE_OBJECT | SNMP_VALUE_LIBRARY);
- $ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
- // stdClass Object
- // (
- //   [type] => 4        <-- SNMP_OCTET_STR, смотрите константы
- //   [value] => STRING: lo
- // )
+snmp_set_valueretrieval(SNMP_VALUE_OBJECT | SNMP_VALUE_PLAIN);
+$ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
+// stdClass Object
+// (
+//   [type] => 4        <-- SNMP_OCTET_STR, см. описание констант
+//   [value] => lo
+// )
 
-?>
+snmp_set_valueretrieval(SNMP_VALUE_OBJECT | SNMP_VALUE_LIBRARY);
+$ret = snmpget('localhost', 'public', 'IF-MIB::ifName.1');
+// stdClass Object
+// (
+//   [type] => 4        <-- SNMP_OCTET_STR, см. описание констант
+//   [value] => STRING: lo
+// )
+
 ]]>
    </programlisting>
   </example>
