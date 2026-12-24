@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: c1f37a6c270aadbbb3da56a3973ffd62197adf2b Maintainer: tmn Status: ready -->
+<!-- EN-Revision: a8093165f0158ce673d98310e0874eeea4c9de68 Maintainer: tmn Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="domdocument.xinclude" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>DOMDocument::xinclude</refname>
   <refpurpose>
-   Проводит вставку XInclude в объекте DOMDocument
+   Подставляет содержимое на место элементов XInclude в объекте DOMDocument
   </refpurpose>
  </refnamediv>
  <refsect1 role="description">
@@ -15,18 +15,26 @@
    <methodparam choice="opt"><type>int</type><parameter>options</parameter><initializer>0</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Этот метод вставляет <link
-   xlink:href="&url.xinclude.spec;">блоки XInclude</link> в объекте класса
-   DOMDocument.
+   Метод заменяет элементы <link xlink:href="&url.spec.xinclude;">XInclude</link>
+   в объекте <classname>DOMDocument</classname> содержимым подключаемых ресурсов.
   </para>
   <note>
    <para>
-    Из-за того, что libxml2 автоматически разрешает сущности, вызов
-    этого метода приведёт к неожидаемым результатам в случае, когда
-    XML-файл содержит прикреплённую схему DTD.
+    Из-за автоматического разрешения сущностей библиотекой libxml2
+    метод возвращает непредсказуемый результат,
+    если к подключаемому XML-файлу привязано определение DTD.
    </para>
   </note>
+  <warning>
+    <simpara>
+      Метод нельзя вызывать при обработке недоверенного XML-документа,
+      поскольку элементы XInclude подключают файлы с внешних веб-сайтов,
+      если атрибут <literal>href</literal> содержит URL-адрес,
+      или произвольные локальные файлы, если URI в атрибуте содержит схему <literal>file://</literal>.
+    </simpara>
+  </warning>
  </refsect1>
+
  <refsect1 role="parameters">
   &reftitle.parameters;
   <para>
@@ -43,15 +51,15 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Возвращает количество XInclude в документе, -1 если при обработке
-   произошла ошибка, либо &false;, если не было произведено ни одной замены.
+   Метод возвращает количество элементов XInclude в документе, -1, если при обработке
+   возникла ошибка, или &false;, если метод не выполнил ни одной подстановки.
   </para>
  </refsect1>
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования DOMDocument::xinclude()</title>
+    <title>Пример подстановки методом DOMDocument::xinclude()</title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -70,21 +78,20 @@ $xml = <<<EOD
 </chapter>
 EOD;
 
-$dom = new DOMDocument;
+$dom = new DOMDocument();
 
-// оформим вывод красиво
+// Удаление лишних пробельных символов и форматирование вывода
 $dom->preserveWhiteSpace = false;
 $dom->formatOutput = true;
 
-// загрузка XML-строки, определённой выше
+// Загрузка XML-строки
 $dom->loadXML($xml);
 
-// вставка блоков xinclude
+// Подстановка содержимого на место элементов xinclude
 $dom->xinclude();
 
 echo $dom->saveXML();
 
-?>
 ]]>
     </programlisting>
     &example.outputs.similar;
