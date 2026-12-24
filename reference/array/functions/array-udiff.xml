@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8c10bd44217f1ff0ca47776140a30133adceaa27 Maintainer: shein Status: ready -->
+<!-- EN-Revision: ca68924482bb865906b78c12df886bb0e9e22d7a Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.array-udiff" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>array_udiff</refname>
-  <refpurpose>Вычисляет расхождение массивов, используя для сравнения callback-функцию</refpurpose>
+  <refpurpose>Вычисляет расхождение массивов через callback-функцию сравнения</refpurpose>
  </refnamediv>
  <refsect1 role="description">
   &reftitle.description;
@@ -15,10 +15,9 @@
    <methodparam><type>callable</type><parameter>value_compare_func</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Вычисляет расхождение массивов, используя для сравнения данных
-   callback-функцию. Поведение этой функции отличается
-   от поведения функции <function>array_diff</function>,
-   которая сравнивает данные через внутреннюю функцию.
+   Функция вычисляет расхождение массивов через пользовательскую callback-функцию,
+   в отличие от функции <function>array_diff</function>,
+   которая сравнивает данные внутренней функцией.
   </para>
  </refsect1>
  <refsect1 role="parameters">
@@ -54,39 +53,51 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Возвращает массив (<type>array</type>),
-   содержащий элементы аргумента <parameter>array</parameter>,
-   которых нет ни в одном другом аргументе.
+   Функция возвращает массив (<type>array</type>)
+   с элементами аргумента <parameter>array</parameter>,
+   которые не содержит ни один другой массив.
   </para>
+  &ext.array.keys-preserved;
  </refsect1>
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования функции <function>array_udiff</function> с объектами класса stdClass</title>
+    <title>Пример вычисления расхождения массивов функцией <function>array_udiff</function> с объектами stdClass</title>
     <programlisting role="php">
 <![CDATA[
 <?php
 
 // Массивы для сравнения
-$array1 = array(new stdClass, new stdClass,
-                new stdClass, new stdClass,
-               );
+$array1 = array(
+    new stdClass(),
+    new stdClass(),
+    new stdClass(),
+    new stdClass(),
+);
 
 $array2 = array(
-                new stdClass, new stdClass,
-               );
+    new stdClass(),
+    new stdClass(),
+);
 
 // Проставление свойств для объектов
-$array1[0]->width = 11; $array1[0]->height = 3;
-$array1[1]->width = 7;  $array1[1]->height = 1;
-$array1[2]->width = 2;  $array1[2]->height = 9;
-$array1[3]->width = 5;  $array1[3]->height = 7;
+$array1[0]->width = 11;
+$array1[0]->height = 3;
+$array1[1]->width = 7;
+$array1[1]->height = 1;
+$array1[2]->width = 2;
+$array1[2]->height = 9;
+$array1[3]->width = 5;
+$array1[3]->height = 7;
 
-$array2[0]->width = 7;  $array2[0]->height = 5;
-$array2[1]->width = 9;  $array2[1]->height = 2;
+$array2[0]->width = 7;
+$array2[0]->height = 5;
+$array2[1]->width = 9;
+$array2[1]->height = 2;
 
-function compare_by_area($a, $b) {
+function compare_by_area($a, $b)
+{
     $areaA = $a->width * $a->height;
     $areaB = $b->width * $b->height;
 
@@ -101,7 +112,6 @@ function compare_by_area($a, $b) {
 
 print_r(array_udiff($array1, $array2, 'compare_by_area'));
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -128,16 +138,18 @@ Array
   </para>
   <para>
    <example>
-    <title>Пример использования функции <function>array_udiff</function> с объектами класса DateTime</title>
+    <title>Пример вычисления расхождений функцией <function>array_udiff</function> с объектами DateTime</title>
     <programlisting role="php">
 <![CDATA[
 <?php
 
-class MyCalendar {
+class MyCalendar
+{
     public $free = array();
     public $booked = array();
 
-    public function __construct($week = 'now') {
+    public function __construct($week = 'now')
+    {
         $start = new DateTime($week);
         $start->modify('Monday this week midnight');
         $end = clone $start;
@@ -148,19 +160,30 @@ class MyCalendar {
         }
     }
 
-    public function bookAppointment(DateTime $date, $note) {
+    public function bookAppointment(DateTime $date, $note)
+    {
         $this->booked[] = array('date' => $date->modify('midnight'), 'note' => $note);
     }
 
-    public function checkAvailability() {
+    public function checkAvailability()
+    {
         return array_udiff($this->free, $this->booked, array($this, 'customCompare'));
     }
 
-    public function customCompare($free, $booked) {
-        if (is_array($free)) $a = $free['date'];
-        else $a = $free;
-        if (is_array($booked)) $b = $booked['date'];
-        else $b = $booked;
+    public function customCompare($free, $booked)
+    {
+        if (is_array($free)) {
+            $a = $free['date'];
+        } else {
+            $a = $free;
+        }
+
+        if (is_array($booked)) {
+            $b = $booked['date'];
+        } else {
+            $b = $booked;
+        }
+
         if ($a == $b) {
             return 0;
         } elseif ($a > $b) {
@@ -179,7 +202,7 @@ $myCalendar->bookAppointment(new DateTime('Monday this week'), "Уборка к�
 $myCalendar->bookAppointment(new DateTime('Wednesday this week'), "Катание на сноуборде.");
 $myCalendar->bookAppointment(new DateTime('Friday this week'), "Борьба с багами в коде.");
 
-// Проверка доступности дней путём сравнения дат в переменной $booked с датами переменной $free
+// Проверка доступности дней через сравнение дат в переменной $booked с датами переменной $free
 echo "Я доступен в следующие дни на этой неделе...\n\n";
 foreach ($myCalendar->checkAvailability() as $free) {
     echo $free->format('l'), "\n";
@@ -190,7 +213,6 @@ foreach ($myCalendar->booked as $booked) {
     echo $booked['date']->format('l'), ": ", $booked['note'], "\n";
 }
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
