@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 45042fef652f1b4e904e809fcbfcf31f6c60670b Maintainer: shein Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.html-entity-decode" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -16,18 +16,22 @@
    <methodparam choice="opt"><type class="union"><type>string</type><type>null</type></type><parameter>encoding</parameter><initializer>&null;</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Функция <function>html_entity_decode</function> выполняет преобразование
-   обратное функции <function>htmlentities</function>, разница в том, что эта функция
-   наоборот — преобразовывает HTML-сущности в строке <parameter>string</parameter> в символы.
+   Функция <function>html_entity_decode</function>
+   преобразовывает HTML-сущности в строке <parameter>string</parameter> в символы,
+   которые функция <function>htmlentities</function>, наоборот, преобразовывает в сущности.
   </para>
   <para>
-   Точнее, эта функция декодирует сущности (включая числовые),
-   которые а) допускает тип документа — то есть,
-   для XML-документов функция не декодирует именованные сущности, которые определяет
-   схема DTD и б) символ или символы которых входят в кодированный набор символов, который
-   связан с выбранной кодировкой, и которые разрешает выбранный тип документа.
-   Остальные сущности функция не изменяет.
+   Функция декодирует именованные и числовые HTML-сущности, которые:
+   а) допустимы для типа документа — например,
+   в XML-документах функция не декодирует именованные сущности,
+   которые объявляет связанная с документом схема DTD, —
+   и б) представляют символ или символы заданной параметром кодировки
+   и допускаются типом документа. Остальные сущности функция не изменяет.
   </para>
+  <simpara>
+   Функция распознаёт последовательность символов как HTML-сущность, только если последовательность заканчивается
+   точкой с запятой — <literal>;</literal>.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -127,6 +131,16 @@
   </para>
  </refsect1>
 
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Функция выдаёт ошибку уровня <constant>E_WARNING</constant>,
+   если в параметр <parameter>encoding</parameter> передали неподдерживаемую кодировку
+   и строка <parameter>string</parameter> содержит амперсанд — <literal>&amp;</literal>,
+   и интерпретирует строку как последовательность символов в кодировке UTF-8.
+  </simpara>
+ </refsect1>
+
  <refsect1 role="changelog">
   &reftitle.changelog;
   <informaltable>
@@ -150,7 +164,7 @@
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Параметр <parameter>encoding</parameter> теперь принимает значение null.
+       Параметр <parameter>encoding</parameter> теперь принимает значение &null;.
       </entry>
      </row>
     </tbody>
@@ -173,11 +187,10 @@ $a = htmlentities($orig);
 
 $b = html_entity_decode($a);
 
-echo $a, PHP_EOL; // I'll &quot;walk&quot; the &lt;b&gt;dog&lt;/b&gt; now
+echo $a, PHP_EOL; // I&#039;ll &quot;walk&quot; the &lt;b&gt;dog&lt;/b&gt; now
 
 echo $b, PHP_EOL; // I'll "walk" the <b>dog</b> now
 
-?>
 ]]>
     </programlisting>
    </example>
@@ -188,11 +201,12 @@ echo $b, PHP_EOL; // I'll "walk" the <b>dog</b> now
   &reftitle.notes;
   <note>
    <para>
-    Кажется странным, что результатом вызова
-    функции trim(html_entity_decode('&amp;nbsp;')); не становится пустая строка.
-    Причина состоит в том, что сущность «&amp;nbsp;» преобразовывается не в символ
-    с ASCII-кодом 32, который функция <function>trim</function> удаляет,
-    а в символ с ASCII-кодом 160 (0xa0) в принимаемой по умолчанию кодировке ISO-8859-1.
+    Выражение <code>trim(html_entity_decode('&amp;nbsp;'))</code> не возвращает пустую строку,
+    поскольку сущность <literal>&amp;nbsp;</literal> преобразовывается
+    в символ неразрывного пробела NO-BREAK SPACE с кодовой точкой U+00A0,
+    а не в пробел с кодовой точкой U+0020, который функция <function>trim</function> удаляет по умолчанию.
+    В принятой по умолчанию кодировке UTF-8 кодовая точка U+00A0 занимает два байта —
+    <literal>0xC2 0xA0</literal>.
    </para>
   </note>
  </refsect1>
