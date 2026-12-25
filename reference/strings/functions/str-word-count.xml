@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 25ec27a80ca17bf72bbe7a3ea65b0a1038c15025 Maintainer: shein Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.str-word-count" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -18,21 +18,24 @@
   </methodsynopsis>
   <para>
    Функция подсчитывает количество слов, которые входят в строку
-   <parameter>string</parameter>. Если необязательный аргумент
-   <parameter>format</parameter> не передали, возвращается целое число,
-   равное количеству слов. Если указали аргумент
-   <parameter>format</parameter>, возвращается массив,
+   <parameter>string</parameter>. При пропуске необязательного параметра
+   <parameter>format</parameter> функция возвращает целое число,
+   равное количеству слов. При установке параметра
+   <parameter>format</parameter> функция возвращает массив,
    содержимое которого зависит от значения параметра <parameter>format</parameter>.
-   Возможные значения параметра <parameter>format</parameter> и результирующие
-   выходные данные описание перечисляет ниже.
+   Раздел с описанием параметров содержит возможные значения параметра <parameter>format</parameter> и формат результата.
   </para>
-  <para>
-   Для этой функции &quot;слово&quot; обозначает строку с алфавитными
-   символами, которая зависит от региональных настроек, которая также может содержать
-   символы &quot;'&quot; и &quot;-&quot;, но не может начинаться
-   с них.
-   Обратите внимание, что многобайтовые локали не поддерживаются.
-  </para>
+  <simpara>
+   В контексте функции словом называется последовательность
+   алфавитных символов, символов &quot;'&quot; и &quot;-&quot;,
+   а также символов, которые указали в параметре <parameter>characters</parameter>;
+   набор алфавитных символов определяет локаль.
+   Поэтому дефис в окружении пробелов функция учитывает как отдельное слово.
+   Апостроф или дефис в самом начале строки <parameter>string</parameter> функция пропускает,
+   а одиночный дефис в самом конце строки игнорирует,
+   кроме символов из параметра <parameter>characters</parameter>.
+   Внимание: многобайтовые локали не поддерживаются.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -56,13 +59,13 @@
        <itemizedlist>
         <listitem>
          <simpara>
-          0 — возвращает количество найденных слов
+          0 — возвращается количество найденных слов.
          </simpara>
         </listitem>
         <listitem>
          <simpara>
-          1 — возвращается массив, который содержит каждое слово, которое входит в строку
-          <parameter>string</parameter>
+          1 — возвращается массив с каждым словом, которое входит в строку
+          <parameter>string</parameter>.
          </simpara>
         </listitem>
         <listitem>
@@ -79,7 +82,7 @@
      <term><parameter>characters</parameter></term>
      <listitem>
       <para>
-       Список дополнительных символов, которые будут рассматриваться как «слово».
+       Список дополнительных символов, которые функция распознаёт как слово.
       </para>
      </listitem>
     </varlistentry>
@@ -90,8 +93,8 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Функция возвращает массив или целое число, в зависимости
-   от параметра <parameter>format</parameter>.
+   Функция возвращает массив или целое число
+   в зависимости от параметра <parameter>format</parameter>.
   </para>
  </refsect1>
 
@@ -99,8 +102,8 @@
   &reftitle.errors;
   <simpara>
    Функция выбрасывает ошибку <exceptionname>ValueError</exceptionname>,
-   если значение параметра <parameter>format</parameter> отличается
-   от <literal>0</literal>, <literal>1</literal> и <literal>2</literal>.
+   если значение параметра <parameter>format</parameter> не равно
+   <literal>0</literal>, <literal>1</literal> или <literal>2</literal>.
   </simpara>
  </refsect1>
 
@@ -120,14 +123,14 @@
       <entry>
        Функция теперь выбрасывает ошибку <exceptionname>ValueError</exceptionname>,
        если значение параметра <parameter>format</parameter> недопустимо;
-       раньше функция выдавала ошибку уровня <constant>E_WARNING</constant>
-       и возвращала значение &false;.
+       раньше выдавалась ошибка уровня <constant>E_WARNING</constant>
+       и возвращалось значение &false;.
       </entry>
      </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
-       Параметр <parameter>characters</parameter> теперь принимает значение null.
+       Параметр <parameter>characters</parameter> теперь принимает значение &null;.
       </entry>
      </row>
     </tbody>
@@ -139,7 +142,7 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования функции <function>str_word_count</function></title>
+    <title>Пример подсчёта слов в строке функцией <function>str_word_count</function></title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -153,7 +156,6 @@ print_r(str_word_count($str, 1, 'àáãç3'));
 
 echo str_word_count($str);
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -193,6 +195,38 @@ Array
     </screen>
    </example>
   </para>
+  <example>
+   <title>Пример обработки апострофов и дефисов функцией <function>str_word_count</function></title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+var_dump(str_word_count("foo -bar", 1));
+var_dump(str_word_count("-bar", 1));
+var_dump(str_word_count("foo-", 1));
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+array(2) {
+  [0]=>
+  string(3) "foo"
+  [1]=>
+  string(4) "-bar"
+}
+array(1) {
+  [0]=>
+  string(3) "bar"
+}
+array(1) {
+  [0]=>
+  string(3) "foo"
+}
+]]>
+   </screen>
+  </example>
  </refsect1>
 
  <refsect1 role="seealso">
