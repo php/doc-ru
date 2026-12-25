@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 45042fef652f1b4e904e809fcbfcf31f6c60670b Maintainer: shein Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.addcslashes" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -14,10 +14,12 @@
    <methodparam><type>string</type><parameter>string</parameter></methodparam>
    <methodparam><type>string</type><parameter>characters</parameter></methodparam>
   </methodsynopsis>
-  <para>
+  <simpara>
    Функция добавляет обратные слеши перед символами, которые перечислили в параметре <parameter>characters</parameter>,
    и возвращает заэкранированную строку.
-  </para>
+   При передаче в параметр <parameter>characters</parameter> пустой строки
+   функция возвращает исходную строку.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -35,23 +37,18 @@
     <varlistentry>
      <term><parameter>characters</parameter></term>
      <listitem>
-      <para>
+      <simpara>
        Список символов для экранирования.
-       Отдельные управляющие символы наподобие перевода строки или возврата каретки функция заменяет в стиле языка C,
-       если параметр <parameter>characters</parameter> содержит последовательности символов <literal>\n</literal>, <literal>\r</literal> и аналогичные.
-       Остальные небуквенно-цифровые символы с ASCII-кодами ниже 32 и выше 126 функция преобразует
-       в восьмеричное представление.
-
-       Список символов для экранирования.
-       Функция заменит во входной строке управляющие символы по правилам языка C,
-       если параметр <parameter>characters</parameter> содержит последовательности символов наподобие <literal>\n</literal> и <literal>\r</literal>.
-       Остальные небуквенно-цифровые символы с ASCII-кодами ниже 32 и выше 126 функция преобразует
-       в восьмеричное представление.
-      </para>
+       В параметре <parameter>characters</parameter>
+       символы <literal>\n</literal>, <literal>\r</literal> и аналогичные
+       функция преобразует в стиле языка C.
+       Остальные символы с ASCII-кодами ниже 32 и выше 126 функция преобразует
+       в трёхзначное восьмеричное представление: например, нулевой байт NUL — в <literal>\000</literal>.
+       Перед символами с ASCII-кодами от 32 до 126 функция добавляет одиночную обратную косую черту.
+      </simpara>
       <para>
-       Диапазон символов в аргументе <parameter>characters</parameter>
-       определяют правильными символами начала и конца диапазона, чтобы символы между начальным
-       и конечным значением диапазона образовывали правильную последовательность символов.
+       Начальный и конечный символы диапазона в параметре <parameter>characters</parameter>
+       указывают с учётом возрастающего порядка кодовых точек в таблице ASCII.
        <example>
         <title>Пример работы функции <function>addcslashes</function> с диапазонами</title>
         <programlisting role="php">
@@ -64,14 +61,17 @@ echo addcslashes('foo[ ]', 'A..z');
 // Функция заэкранирует заглавные и строчные английские буквы
 // ... а также [\]^_`
 
-?>
 ]]>
         </programlisting>
        </example>
        Функция не создаст диапазон, если ASCII-код первого символа диапазона больше
-       последнего. Вместо этого функция заэкранирует только первый символ, последний символ
+       последнего. Функция заэкранирует только первый символ, последний символ
        и точку. Значение ASCII-кода символов находят функцией
        <function>ord</function>.
+       При недопустимом диапазоне
+       функция выдаёт ошибку уровня <constant>E_WARNING</constant>:
+       например, если коды символов не возрастают
+       или символы <literal>..</literal> остались без левой или правой границы диапазона.
        <example>
         <title>Пример поведения функции <function>addcslashes</function> с символами в неправильном порядке</title>
         <programlisting role="php">
@@ -80,7 +80,6 @@ echo addcslashes('foo[ ]', 'A..z');
 
 echo addcslashes("zoo['.']", 'z..A'); // Выводит:  \zoo['\.']
 
-?>
 ]]>
         </programlisting>
        </example>
@@ -121,7 +120,6 @@ $not_escaped = "PHP isThirty\nYears Old!\tYay to the Elephant!\n";
 $escaped = addcslashes($not_escaped, "\0..\37!@\177..\377");
 echo $escaped;
 
-?>
 ]]>
     </programlisting>
    </example>
