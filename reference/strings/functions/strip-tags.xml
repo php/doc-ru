@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 8cdc6621f9826d04abc3e50438c010804d7e8683 Maintainer: shein Status: ready -->
+<!-- EN-Revision: b7cbfb1eba06205ca96b931b535e3a4719c7ea47 Maintainer: shein Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.strip-tags" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -20,6 +20,13 @@
    Функция удаляет теги через тот же конечный автомат,
    что и функция <function>fgetss</function>.
   </para>
+  <simpara>
+   Содержимое PHP-тегов и HTML-комментариев функция удаляет вместе с тегами,
+   а содержимое остальных тегов наподобие <literal>script</literal>
+   или <literal>style</literal> оставляет. Символ <literal>&lt;</literal>,
+   за которым идёт пробельный символ, функция обрабатывает как текст,
+   а не как начало тега.
+  </simpara>
  </refsect1>
 
  <refsect1 role="parameters">
@@ -37,16 +44,20 @@
     <varlistentry>
      <term><parameter>allowed_tags</parameter></term>
      <listitem>
-      <para>
+      <simpara>
        Необязательный второй параметр указывает теги, которые не требуется удалять.
-       Теги указываются как строка (&string;) или с PHP 7.4.0 — как массив (&array;).
-       Формата параметра объясняет пример на этой странице.
-      </para>
+       Теги указываются как строка или с PHP 7.4.0 — как массив.
+       Формат параметра объясняет пример на этой странице.
+       При передаче строкой теги обрамляют угловыми скобками, например,
+       <literal>'&lt;p&gt;&lt;a&gt;'</literal>; при передаче массивом
+       допускаются имена тегов без скобок, например, <literal>['p', 'a']</literal>.
+       Регистр имён тегов при сравнении функция не учитывает.
+      </simpara>
       <note>
        <para>
-        Функция также удалит HTML-комментарии и PHP-теги. Такое поведение
-        жёстко закодировали и это нельзя изменить через параметр
-        <parameter>allowed_tags</parameter>.
+        Функция также удалит HTML-комментарии и PHP-теги.
+        Удаление комментариев и тегов жёстко закодировали,
+        параметр <parameter>allowed_tags</parameter> не изменяет поведение.
        </para>
       </note>
       <note>
@@ -54,8 +65,8 @@
         Функция игнорирует самозакрывающиеся XHTML-теги наподобие &lt;br/&gt;
         и только несамозакрывающиеся теги разрешается указывать
         в аргументе <parameter>allowed_tags</parameter>.
-        Например, чтобы разрешить теги <literal>&lt;br&gt;</literal>
-        и <literal>&lt;br/&gt;</literal> требуется сделать следующее:
+        Следующий пример разрешает теги <literal>&lt;br&gt;</literal>
+        и <literal>&lt;br/&gt;</literal>:
        </para>
        <informalexample>
         <programlisting role="php">
@@ -64,7 +75,6 @@
 
 strip_tags($input, '<br>');
 
-?>
 ]]>
         </programlisting>
        </informalexample>
@@ -97,13 +107,13 @@ strip_tags($input, '<br>');
       <row>
       <entry>8.0.0</entry>
       <entry>
-       Параметр <parameter>allowed_tags</parameter> теперь принимает значение null.
+       Параметр <parameter>allowed_tags</parameter> теперь принимает значение &null;.
       </entry>
      </row>
       <row>
        <entry>7.4.0</entry>
        <entry>
-        Параметр <parameter>allowed_tags</parameter> теперь как альтернативу принимает массив (&array;).
+        Параметр <parameter>allowed_tags</parameter> теперь альтернативно принимает массив (&array;).
        </entry>
       </row>
      </tbody>
@@ -116,7 +126,7 @@ strip_tags($input, '<br>');
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования функции <function>strip_tags</function></title>
+    <title>Пример удаления тегов функцией <function>strip_tags</function></title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -128,10 +138,9 @@ echo "\n";
 // Разрешаем теги <p> и <a>
 echo strip_tags($text, '<p><a>');
 
-// С PHP 7.4.0 строку можно записать так:
+// С PHP 7.4.0 поддерживается передача списка тегов в массиве, а не в строке:
 // echo strip_tags($text, ['p', 'a']);
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -149,23 +158,23 @@ echo strip_tags($text, '<p><a>');
   &reftitle.notes;
   <warning>
    <para>
-    Эта функция не защищает от XSS-атак.
-    Атаки помогают предотвратить функции наподобие
+    Функция не защищает от XSS-атак.
+    Атаки предотвращают функциями наподобие
     <function>htmlspecialchars</function>
-    или другие механизмы, в зависимости от контекста данных для вывода.
+    или другими механизмами в зависимости от контекста данных для вывода.
   </para>
   </warning>
   <warning>
    <para>
     Иногда неполные теги или теги, которые ломают HTML-разметку,
-    приводят к удалению большего количества текста или данных, чем ожидалось,
+    провоцируют удаление большего количества текста или данных, чем ожидалось,
     поскольку функция <function>strip_tags</function> не проверяет
     корректность HTML-кода.
    </para>
   </warning>
   <warning>
    <para>
-    Эта функция не изменяет атрибуты тегов, которые разрешили через
+    Функция не изменяет атрибуты тегов, которые разрешили через
     параметр <parameter>allowed_tags</parameter>, включая атрибуты
     <literal>style</literal> и <literal>onmouseover</literal>, которыми
     злонамеренный пользователь злоупотребляет при публикации текста,
@@ -174,7 +183,7 @@ echo strip_tags($text, '<p><a>');
   </warning>
   <note>
    <para>
-    Функция расценит как недопустимые имена тегов во входных HTML-данных,
+    Функция трактует недопустимыми названия тегов во входных HTML-данных,
     размер которых превышает 1023 байта,
     независимо от параметра <parameter>allowed_tags</parameter>.
    </para>
