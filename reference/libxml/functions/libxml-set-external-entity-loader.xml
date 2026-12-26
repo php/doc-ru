@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 5b7646656eb183ea568b8261d6d87a10a1b961c7 Maintainer: rjhdby Status: ready -->
+<!-- EN-Revision: 17c238517825dfb7ec3edfef5972acd944ffbc1e Maintainer: rjhdby Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.libxml-set-external-entity-loader" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
   <refname>libxml_set_external_entity_loader</refname>
-  <refpurpose>Изменение загрузчика по умолчанию для внешних объектов</refpurpose>
+  <refpurpose>Изменяет загрузчик по умолчанию для внешних объектов</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -14,10 +14,10 @@
    <methodparam><type class="union"><type>callable</type><type>null</type></type><parameter>resolver_function</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Изменение загрузчика по умолчанию для внешних объектов.
-   Можно использовать для подавления расширения произвольных внешних сущностей, чтобы избежать XXE-атак,
-   даже если для соответствующей операции установлено значение <constant>LIBXML_NOENT</constant>.
-   Обычно это лучше, чем вызов <function>libxml_disable_entity_loader</function>.
+   Функция изменяет загрузчик по умолчанию для внешних сущностей,
+   чтобы подавить произвольное раскрытие таких сущностей и избежать XXE-атак,
+   даже если при загрузке или разборе XML-документа установили значение <constant>LIBXML_NOENT</constant>.
+   Функцию вызывают вместо устаревшей <function>libxml_disable_entity_loader</function>.
   </para>
  </refsect1>
 
@@ -28,7 +28,7 @@
     <term><parameter>resolver_function</parameter></term>
     <listitem>
      <para>
-      Callback-функция (<type>callable</type>) со следующей сигнатурой:
+      Callback-функция или значение <type>callable</type>, которое ссылается на функцию со следующей сигнатурой:
       <methodsynopsis>
        <type class="union"><type>resource</type><type>string</type><type>null</type></type><methodname><replaceable>resolver</replaceable></methodname>
        <methodparam><type class="union"><type>string</type><type>null</type></type><parameter>public_id</parameter></methodparam>
@@ -62,8 +62,8 @@
         </listitem>
        </varlistentry>
       </variablelist>
-      Эта callback-функция должна возвращать ресурс (&resource;) или строку (&string;) из которой
-      можно открыть ресурс. Если возвращается &null;, разрешение ссылки на сущность завершится ошибкой.
+      Из callback-функция возвращают ресурс (&resource;) или строку (&string;), из которой
+      возможно открыть ресурс. При возврате &null; разрешение ссылки на сущность завершится ошибкой.
      </para>
     </listitem>
    </varlistentry>
@@ -91,7 +91,7 @@
      <row>
       <entry>8.5.0</entry>
       <entry>
-       Теперь тип возвращаемого значения — &true;; ранее был <type>bool</type>.
+       Тип возвращаемого значения изменили с &true; на <type>bool</type>.
       </entry>
      </row>
     </tbody>
@@ -103,10 +103,11 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования <function>libxml_set_external_entity_loader</function></title>
+    <title>Пример изменения загрузчика по умолчанию для внешних объектов функцией <function>libxml_set_external_entity_loader</function></title>
     <programlisting role="php">
 <![CDATA[
 <?php
+
 $xml = <<<XML
 <!DOCTYPE foo PUBLIC "-//FOO/BAR" "http://example.com/foobar">
 <foo>bar</foo>
@@ -117,7 +118,7 @@ $dtd = <<<DTD
 DTD;
 
 libxml_set_external_entity_loader(
-    function ($public, $system, $context) use($dtd) {
+    function ($public, $system, $context) use ($dtd) {
         var_dump($public);
         var_dump($system);
         var_dump($context);
@@ -132,7 +133,7 @@ $dd = new DOMDocument;
 $r  = $dd->loadXML($xml);
 
 var_dump($dd->validate());
-?>
+
 ]]>
     </programlisting>
     &example.outputs;
@@ -141,10 +142,14 @@ var_dump($dd->validate());
 string(10) "-//FOO/BAR"
 string(25) "http://example.com/foobar"
 array(4) {
-    ["directory"]    => NULL
-    ["intSubName"]   => NULL
-    ["extSubURI"]    => NULL
-    ["extSubSystem"] => NULL
+  ["directory"]=>
+  NULL
+  ["intSubName"]=>
+  NULL
+  ["extSubURI"]=>
+  NULL
+  ["extSubSystem"]=>
+  NULL
 }
 bool(true)
 ]]>
