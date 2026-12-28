@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 22583751fbfdaa3eaa41aeb6470d1343f5cb2c78 Maintainer: sergey Status: ready -->
+<!-- EN-Revision: dde5ffa8057cc7a5a8fd1071578abc7b434dcdad Maintainer: sergey Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="sqlite3.setauthorizer" xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink">
  <refnamediv>
@@ -180,11 +180,12 @@
   &reftitle.examples;
   <example>
    <title>Пример использования <methodname>SQLite3::setAuthorizer</methodname></title>
-   <para>
-    В данном примере разрешён доступ только для чтения, и только некоторые из
-    колонок таблицы <literal>users</literal> будут возвращены. Остальные колонки
-    будут заменены на &null;.
-   </para>
+   <simpara>
+    Пример разрешает чтение только отдельных столбцов таблицы <literal>users</literal>.
+    Вместо значений остальных столбцов SQLite возвращает &null;.
+    Нужно разрешить и саму инструкцию <literal>SELECT</literal>,
+    поскольку SQLite проверяет разрешение на неё до проверки доступа к столбцам.
+   </simpara>
    <programlisting role="php">
 <![CDATA[
 <?php
@@ -195,6 +196,10 @@ $db->exec('INSERT INTO users VALUES (1, \'Pauline\', \'Snails4eva\');');
 $allowed_columns = ['id', 'name'];
 
 $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
+    if ($action === SQLite3::SELECT) {
+        return SQLite3::OK;
+    }
+
     if ($action === SQLite3::READ) {
         list($table, $column) = $args;
 
@@ -208,7 +213,7 @@ $db->setAuthorizer(function (int $action, ...$args) use ($allowed_columns) {
     return SQLite3::DENY;
 });
 
-print_r($db->querySingle('SELECT * FROM users WHERE id = 1;'));
+print_r($db->querySingle('SELECT * FROM users WHERE id = 1;', true));
 ]]>
    </programlisting>
 
