@@ -16,20 +16,18 @@
    <methodparam choice="opt"><type>int</type><parameter>depth</parameter><initializer>512</initializer></methodparam>
   </methodsynopsis>
   <para>
-   Функция возвращает строку, которая содержит JSON-представление значения <parameter>value</parameter>.
+   Функция возвращает строку с JSON-представлением значения <parameter>value</parameter>.
    Функция рекурсивно сериализует значение параметра, если параметр — массив (&array;) или объект (&object;).
   </para>
   <para>
-   По умолчанию функция включит в результирующую строку только открытые свойства, если значение,
-   которое сериализует функция, — объект.
-   Чтобы создать альтернативу внутренней сериализации и самому управлять тем, как значения объекта
-   сериализуются в <acronym>JSON</acronym>,
+   При сериализации объектов функция по умолчанию включает в результат только свойства с открытой видимостью.
+   Для управления набором значений, которые функция сериализует в формат <acronym>JSON</acronym>,
    в классе реализуют интерфейс <interfacename>JsonSerializable</interfacename>.
   </para>
   <para>
-   На кодирование влияет параметр <parameter>flags</parameter>,
-   а кодирование значений &float; зависит от значения директивы
-   <link linkend="ini.serialize-precision">serialize_precision</link>.
+   Флаги <parameter>flags</parameter> управляют способом обработки отдельных значений,
+   поведением при ошибках и форматом итогового представления; дополнительно кодированием значений &float;
+   управляет директива <link linkend="ini.serialize-precision">serialize_precision</link>.
   </para>
  </refsect1>
 
@@ -41,11 +39,11 @@
      <term><parameter>value</parameter></term>
      <listitem>
       <para>
-       Параметр <parameter>value</parameter> — значение, которое закодирует функция.
-       Разрешены все типы, кроме &resource;.
+       Значение для кодирования.
+       Параметр <parameter>value</parameter> принимает значение произвольного типа, кроме &resource;.
       </para>
       <para>
-       Функция работает только с кодировкой UTF-8.
+       Функция обрабатывает строковые данные только в кодировке UTF-8.
       </para>
       &json.implementation.superset;
      </listitem>
@@ -54,7 +52,7 @@
      <term><parameter>flags</parameter></term>
      <listitem>
       <para>
-       Битовая маска, которую составили из значений
+       Битовая маска из следующих флагов:
        <constant>JSON_FORCE_OBJECT</constant>,
        <constant>JSON_HEX_QUOT</constant>,
        <constant>JSON_HEX_TAG</constant>,
@@ -79,8 +77,8 @@
      <term><parameter>depth</parameter></term>
      <listitem>
       <para>
-       Устанавливает максимальную глубину. Значение параметра должно
-       быть больше нуля.
+       Предельная глубина вложенности кодируемой структуры.
+       Параметр принимает только значения больше нуля.
       </para>
      </listitem>
     </varlistentry>
@@ -110,36 +108,31 @@
       <row>
        <entry>7.3.0</entry>
        <entry>
-        Добавлена константа
-        <constant>JSON_THROW_ON_ERROR</constant>
-        для параметра <parameter>flags</parameter>.
+        Для параметра <parameter>flags</parameter>
+        добавили константу <constant>JSON_THROW_ON_ERROR</constant>.
        </entry>
       </row>
       <row>
        <entry>7.2.0</entry>
        <entry>
-        Добавлены константы
-        <constant>JSON_INVALID_UTF8_IGNORE</constant> и
-        <constant>JSON_INVALID_UTF8_SUBSTITUTE</constant>
-        для параметра <parameter>flags</parameter>.
+        Для параметра <parameter>flags</parameter>
+        добавили константы <constant>JSON_INVALID_UTF8_IGNORE</constant>
+        и <constant>JSON_INVALID_UTF8_SUBSTITUTE</constant>
        </entry>
       </row>
       <row>
        <entry>7.1.0</entry>
        <entry>
-        Добавлена константа
-        <constant>JSON_UNESCAPED_LINE_TERMINATORS</constant>
-        для параметра <parameter>flags</parameter>.
+        Для параметра <parameter>flags</parameter>
+        добавили константу <constant>JSON_UNESCAPED_LINE_TERMINATORS</constant>.
        </entry>
       </row>
       <row>
        <entry>7.1.0</entry>
        <entry>
-        При кодировании чисел с плавающей точкой (<type>float</type>)
-        вместо значения директивы <link
-        linkend="ini.precision">precision</link> функция учитывает
-        значение директивы <link
-        linkend="ini.serialize-precision">serialize_precision</link>.
+        При кодировании значений <type>float</type>
+        вместо значения директивы <link linkend="ini.precision">precision</link>
+        функция учитывает настройку директивы <link linkend="ini.serialize-precision">serialize_precision</link>.
        </entry>
       </row>
      </tbody>
@@ -152,7 +145,7 @@
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример использования функции <function>json_encode</function></title>
+    <title>Пример кодирования массива в формат JSON функцией <function>json_encode</function></title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -161,7 +154,6 @@ $arr = array('a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5);
 
 echo json_encode($arr);
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -174,7 +166,7 @@ echo json_encode($arr);
 
    <example>
     <title>
-     Пример использования функции <function>json_encode</function> с опциями
+     Пример влияния флагов на кодирование значений функцией <function>json_encode</function>
     </title>
     <programlisting role="php">
 <![CDATA[
@@ -205,7 +197,6 @@ $d = array('foo' => 'bar', 'baz' => 'long');
 echo "Ассоциативный массив всегда отображается как объект: ", json_encode($d), "\n";
 echo "Ассоциативный массив всегда отображается как объект: ", json_encode($d, JSON_FORCE_OBJECT), "\n\n";
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -231,12 +222,12 @@ echo "Ассоциативный массив всегда отображает�
     </screen>
    </example>
    <example>
-    <title>Пример использования опции JSON_NUMERIC_CHECK</title>
+    <title>Пример кодирования числовых строк при установке флага JSON_NUMERIC_CHECK</title>
     <programlisting role="php">
 <![CDATA[
 <?php
 
-echo "Строки, которые содержат числа, преобразовываются в числа" . PHP_EOL;
+echo "Строковые представления чисел автоматически преобразовываются в числа" . PHP_EOL;
 $numbers = array('+123123', '-123123', '1.2e3', '0.00001');
 
 var_dump(
@@ -244,7 +235,7 @@ var_dump(
     json_encode($numbers, JSON_NUMERIC_CHECK)
 );
 
-echo "Строки, которые содержат некорректно заданные числа" . PHP_EOL;
+echo "Строки с неправильно отформатированными числами" . PHP_EOL;
 $strings = array('+a33123456789', 'a123');
 
 var_dump(
@@ -252,13 +243,12 @@ var_dump(
     json_encode($strings, JSON_NUMERIC_CHECK)
 );
 
-?>
 ]]>
     </programlisting>
     &example.outputs.similar;
     <screen>
 <![CDATA[
-Строки, которые содержат числа, преобразовываются в числа
+Строковые представления чисел автоматически преобразовываются в числа
 array(4) {
   [0]=>
   string(7) "+123123"
@@ -270,7 +260,7 @@ array(4) {
   string(7) "0.00001"
 }
 string(28) "[123123,-123123,1200,1.0e-5]"
-Строки, которые содержат некорректно заданные числа
+Строки с неправильно отформатированными числами
 array(2) {
   [0]=>
   string(13) "+a33123456789"
@@ -282,8 +272,8 @@ string(24) "["+a33123456789","a123"]"
     </screen>
    </example>
    <example>
-    <title>Пример с последовательными индексами, которые начинаются с нуля, и
-     непоследовательными индексами массивов</title>
+    <title>Пример кодирования массивов с последовательными индексами с нуля
+     и непоследовательными индексами</title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -312,7 +302,6 @@ var_dump(
     json_encode($sequential)
 );
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -358,7 +347,7 @@ string(33) "{"0":"foo","2":"baz","3":"blong"}"
     </screen>
    </example>
    <example>
-    <title>Пример использования опции <constant>JSON_PRESERVE_ZERO_FRACTION</constant></title>
+    <title>Пример кодирования чисел с плавающей точкой при установке флага <constant>JSON_PRESERVE_ZERO_FRACTION</constant></title>
     <programlisting role="php">
 <![CDATA[
 <?php
@@ -366,7 +355,6 @@ string(33) "{"0":"foo","2":"baz","3":"blong"}"
 var_dump(json_encode(12.0, JSON_PRESERVE_ZERO_FRACTION));
 var_dump(json_encode(12.0));
 
-?>
 ]]>
     </programlisting>
     &example.outputs;
@@ -384,28 +372,27 @@ string(2) "12"
   &reftitle.notes;
   <note>
    <para>
-    Функция <function>json_last_error</function> помогает определить точную причину ошибки,
-    если возникла ошибка кодирования.
+    Точную причину ошибки кодирования возвращает функция <function>json_last_error</function>.
    </para>
   </note>
   <note>
    <para>
-    Функция кодирует ключи как строковые и для каждой пары ключ-значение
-    указывает ключи явным образом, если при кодировании массива ключи
-    нарушают непрерывную числовую последовательность, которая начинается с 0.
+    При кодировании массивов для каждой пары «ключ—значение»
+    функция явно включает в результат строковый ключ,
+    если ключи массива не идут непрерывной числовой последовательностью с нуля.
    </para>
   </note>
   <note>
    <para>
-    Как и эталонный JSON-кодировщик, функция <function>json_encode</function>
-    сгенерирует JSON в виде простого значения, а не объекта или массива,
-    если входное значение параметра <parameter>value</parameter> — &string;, &integer;, &float; или &boolean;.
-    Декодеры будут принимать эти значения как корректный JSON, но часть декодеров не примет,
-    потому что спецификация в этом отношении неоднозначна.
+    По аналогии с эталонным JSON-кодировщиком функция <function>json_encode</function>
+    сгенерирует JSON в виде скалярного значения, а не объекта или массива,
+    если в параметр <parameter>value</parameter> передали значение &string;, &integer;, &float; или &boolean;.
+    Из-за неоднозначности спецификации
+    отдельные декодеры не принимают скалярный результат за корректный JSON.
    </para>
    <para>
-    Заключение: проверяйте, правильно ли JSON-декодер обрабатывает
-    вывод, который генерирует функция <function>json_encode</function>.
+    Скалярные значения оборачивают в массив или объект,
+    если JSON-декодер выдаёт ошибку при обработке скалярных представлений в выводе функции <function>json_encode</function>.
    </para>
   </note>
  </refsect1>
