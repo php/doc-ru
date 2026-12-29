@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 890cc22d38fa747c9930fd0d5984c170f2490c1b Maintainer: rjhdby Status: ready -->
+<!-- EN-Revision: 8acbb75fb3e86722248085c38f9481493a502d37 Maintainer: rjhdby Status: ready -->
 <!-- Reviewed: no -->
 <refentry xml:id="function.socket-create" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
@@ -16,9 +16,9 @@
    <methodparam><type>int</type><parameter>protocol</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Создаёт и возвращает экземпляр <classname>Socket</classname>, также называемый как конечная точка
-   обмена информацией. Типичное сетевое соединение состоит из двух сокетов, один из
-   которых выполняет роль клиента, а другой выполняет роль сервера.
+   Функция создаёт и возвращает объект <classname>Socket</classname>, также известный как конечная точка
+   обмена информацией. Типичное сетевое соединение состоит из двух сокетов,
+   один из которых выполняет роль клиента, а другой — роль сервера.
   </para>
  </refsect1>
 
@@ -30,11 +30,11 @@
      <term><parameter>domain</parameter></term>
      <listitem>
       <para>
-       Параметр  <parameter>domain</parameter> определяет семейство протоколов,
-       используемых сокетами.
+       Параметр <parameter>domain</parameter> определяет семейство протоколов,
+       с которыми работает сокет.
       </para>
       <table>
-       <title>Доступные семейства адресов/протоколов</title>
+       <title>Доступные семейства адресов и протоколов</title>
        <tgroup cols="2">
         <thead>
          <row>
@@ -46,23 +46,31 @@
          <row>
           <entry><constant>AF_INET</constant></entry>
           <entry>
-           Internet-протоколы IPv4. TCP и UDP - это стандартные протоколы
+           Интернет-протоколы IPv4. TCP и UDP — стандартные протоколы
            этого семейства протоколов.
           </entry>
          </row>
          <row>
           <entry><constant>AF_INET6</constant></entry>
           <entry>
-           Internet-протоколы IPv6. TCP и UDP - это стандартные протоколы
+           Интернет-протоколы IPv6. TCP и UDP — стандартные протоколы
            этого семейства протоколов.
           </entry>
          </row>
          <row>
           <entry><constant>AF_UNIX</constant></entry>
           <entry>
-           Семейство протоколов для локального обмена данными. Высокая эффективность и
-           низкие накладные расходы делают его отличным видом IPC (межпроцессного
+           Семейство протоколов для локального обмена данными. Высокая эффективность
+           и низкие накладные расходы делают его отличным видом IPC (межпроцессного
            взаимодействия).
+          </entry>
+         </row>
+         <row>
+          <entry><constant>AF_PACKET</constant></entry>
+          <entry>
+           Низкоуровневый пакетный интерфейс для отправки и получения необработанных пакетов
+           на уровне драйвера устройства, что соответствует канальному уровню модели OSI. Доступно с PHP 8.5.0
+           только в Linux.
           </entry>
          </row>
         </tbody>
@@ -74,8 +82,8 @@
      <term><parameter>type</parameter></term>
      <listitem>
       <para>
-       Параметр <parameter>type</parameter> определяет тип обмена данными, который будет
-       использоваться сокетом.
+       Параметр <parameter>type</parameter> определяет тип обмена данными,
+       с которым работает сокетом.
       </para>
       <table>
        <title>Доступные типы сокетов</title>
@@ -90,9 +98,9 @@
          <row>
           <entry><constant>SOCK_STREAM</constant></entry>
           <entry>
-           Обеспечивает последовательные, надёжные, полнодуплексные, байтовые потоки с установлением соединения.
-           Может поддерживаться механизм передачи внеполосных (out-of-band) данных.
-           Протокол TCP основан на этом типе сокетов.
+           Передаёт последовательные, надёжные, двусторонние потоки байтов с установлением соединения.
+           Поддерживает механизм передачи внеполосных данных, если предусматривает протокол.
+           На этом типе сокетов работает протокол TCP.
           </entry>
          </row>
          <row>
@@ -105,18 +113,17 @@
          <row>
           <entry><constant>SOCK_SEQPACKET</constant></entry>
             <entry>
-             Предоставляет последовательную, надёжную, двунаправленную, базирующуюся на
-             соединениях передачу датаграмм с фиксированной максимальной длиной.
+             Предоставляет последовательную, надёжную, двунаправленную, базирующуюся
+             на соединениях передачу датаграмм с фиксированной максимальной длиной.
              Потребитель должен читать весь пакет целиком при каждой итерации чтения.
             </entry>
          </row>
          <row>
           <entry><constant>SOCK_RAW</constant></entry>
           <entry>
-           Предоставляет доступ по неподготовленному (raw) сетевому протоколу.
-           Это специальный тип сокета может быть использован для ручного создания
-           любого типа протокола. Стандартное использование
-           этого типа сокетов - выполнение запросов ICMP (таких как ping).
+           Открывает низкоуровневый доступ к сетевым протоколам.
+           Тип сокета для ручной сборки пакетов произвольного протокола.
+           Типичная задача сокета — выполнение запросов по протоколу ICMP наподобие ping.
           </entry>
          </row>
          <row>
@@ -196,23 +203,24 @@
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
   <para>
-   Функция <function>socket_create</function> возвращает экземпляр <classname>Socket</classname> в случае успешного выполнения,
-   или &false; в случае возникновения ошибки. Код ошибки может быть получен при помощи вызова
-   функции <function>socket_last_error</function>. Эта ошибка может быть передана
-   функции <function>socket_strerror</function> для получения текстового описания
-   ошибки.
+   Функция <function>socket_create</function> возвращает объект <classname>Socket</classname>, если выполнилась успешно,
+   или &false;, если возникла ошибка. Код ошибки получают
+   функцией <function>socket_last_error</function>, а текстовое описание ошибки по коду —
+   функцией <function>socket_strerror</function>.
   </para>
  </refsect1>
 
  <refsect1 role="errors">
   &reftitle.errors;
-  <para>
-   Если указан неверный параметр <parameter>domain</parameter> или
-   <parameter>type</parameter>, функция <function>socket_create</function>
-   будет использовать по умолчанию значение <constant>AF_INET</constant> и
-   <constant>SOCK_STREAM</constant> соответственно, и дополнительно к этому выдаст
-   сообщение <constant>E_WARNING</constant>.
-  </para>
+  <simpara>
+   Функция выбрасывает ошибку <exceptionname>ValueError</exceptionname>, если протокол в параметре
+   <parameter>domain</parameter> не относится к поддерживаемым семействам адресов или значение
+   параметра <parameter>type</parameter> выходит за пределы допустимого в PHP диапазона.
+  </simpara>
+  <simpara>
+   Функция выдаёт ошибку уровня <constant>E_WARNING</constant> и возвращает &false;,
+   если операционная система не смогла создать сокет.
+  </simpara>
  </refsect1>
 
  <refsect1 role="changelog">
@@ -229,14 +237,18 @@
      <row>
       <entry>8.5.0</entry>
       <entry>
-       Теперь поддерживает создание сокетов семейства <constant>AF_PACKET</constant>.
+       Функция теперь поддерживает создание сокетов семейства <constant>AF_PACKET</constant>.
       </entry>
      </row>
      <row>
       <entry>8.0.0</entry>
       <entry>
-       В случае успешного выполнения функция возвращает экземпляр <classname>Socket</classname>;
-       ранее возвращался ресурс (<type>resource</type>).
+       Функция возвращает объект <classname>Socket</classname>, если выполнилась успешно;
+       раньше возвращался ресурс (<type>resource</type>).
+       Недопустимые значения параметров <parameter>domain</parameter> и <parameter>type</parameter>,
+       которые раньше вызывали предупреждение и автоматический переход
+       к протоколам семейства <constant>AF_INET</constant> или типу сокета <constant>SOCK_STREAM</constant>,
+       теперь выбрасывают ошибку <exceptionname>ValueError</exceptionname>.
       </entry>
      </row>
     </tbody>
