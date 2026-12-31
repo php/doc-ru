@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- EN-Revision: 96a8863cc0403bb23a99caff9a113b64f3524671 Maintainer: lex Status: ready -->
+<!-- EN-Revision: bfe66ab2818d746529e3834bdfdba2945f9dce44 Maintainer: lex Status: ready -->
 <!-- Reviewed: no -->
 <refentry xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" xml:id="function.sodium-memzero">
  <refnamediv>
   <refname>sodium_memzero</refname>
-  <refpurpose>Перезаписывает строку символами NULL</refpurpose>
+  <refpurpose>Перезаписывает строку NUL-байтами</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -14,7 +14,14 @@
    <methodparam><modifier role="attribute">#[\SensitiveParameter]</modifier><type>string</type><parameter role="reference">string</parameter></methodparam>
   </methodsynopsis>
   <simpara>
-   Функция <function>sodium_memzero</function> обнуляет строку, которую передали по ссылке.
+   Функция <function>sodium_memzero</function> перезаписывает нулями байты строки,
+   которую передали по ссылке, а затем устанавливает переменной значение &null;.
+  </simpara>
+  <simpara>
+   Байты перезаписываются, только если на строку больше никто
+   не ссылается, иначе, например если строку присвоили другой
+   переменной или задали литералом скрипта, переменная получит значение &null;,
+   но байты останутся в памяти.
   </simpara>
 
  </refsect1>
@@ -26,7 +33,8 @@
     <term><parameter>string</parameter></term>
     <listitem>
      <simpara>
-      Строка.
+      Переменная со строкой, которую требуется стереть.
+      После вызова функции переменная принимает значение &null;.
      </simpara>
     </listitem>
    </varlistentry>
@@ -38,6 +46,42 @@
   <simpara>
    &return.void;
   </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Функция выбрасывает исключение <exceptionname>SodiumException</exceptionname>,
+   если значение параметра <parameter>string</parameter> — не строка.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="examples">
+  &reftitle.examples;
+  <example>
+   <title>Пример очистки строки, на которую ссылаются две переменные</title>
+   <programlisting role="php">
+<![CDATA[
+<?php
+
+$key = str_repeat('x', 3);
+$copy = $key;
+
+sodium_memzero($key);
+
+var_dump($key);
+var_dump($copy); // Функция не перезаписала байты
+
+]]>
+   </programlisting>
+   &example.outputs;
+   <screen>
+<![CDATA[
+NULL
+string(3) "xxx"
+]]>
+   </screen>
+  </example>
  </refsect1>
 
 </refentry>
