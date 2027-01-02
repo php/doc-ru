@@ -4,7 +4,7 @@
 <refentry xml:id="function.ftruncate" xmlns="http://docbook.org/ns/docbook">
  <refnamediv>
   <refname>ftruncate</refname>
-  <refpurpose>Урезает файл до указанной длины</refpurpose>
+  <refpurpose>Усекает файл до заданной длины</refpurpose>
  </refnamediv>
 
  <refsect1 role="description">
@@ -15,8 +15,8 @@
    <methodparam><type>int</type><parameter>size</parameter></methodparam>
   </methodsynopsis>
   <para>
-   Принимает файловый указатель <parameter>stream</parameter> и урезает
-   соответствующий файл до размера <parameter>size</parameter>.
+   Функция усекает данные файла или другого потока, ресурс которого передали в параметр <parameter>stream</parameter>,
+   до заданного параметром <parameter>size</parameter> количества байтов.
   </para>
  </refsect1>
 
@@ -28,11 +28,11 @@
      <term><parameter>stream</parameter></term>
      <listitem>
       <para>
-       Файловый указатель.
+       Ресурс потока.
       </para>
       <note>
        <para>
-        <parameter>stream</parameter> должен быть открыт для записи.
+        Функция усекает данные, только если поток <parameter>stream</parameter> открыт для записи.
        </para>
       </note>
      </listitem>
@@ -41,16 +41,16 @@
      <term><parameter>size</parameter></term>
      <listitem>
       <para>
-       Размер файла, до которого он будет обрезан.
+       Размер, до которого требуется усечь данные.
       </para>
       <note>
        <para>
-        Если <parameter>size</parameter> больше текущего размера файла,
-        то файл будет дополнен нулевыми байтами.
+        Функция дополняет данные нулевыми байтами,
+        если значение параметра <parameter>size</parameter> превышает размер данных потока.
        </para>
        <para>
-        Если <parameter>size</parameter> меньше текущего размера файла,
-        то файл будет обрезан до этого размера.
+        Функция усекает данные до заданного параметром <parameter>size</parameter> размера,
+        если значение параметра меньше размера данных.
        </para>
       </note>
      </listitem>
@@ -61,19 +61,59 @@
 
  <refsect1 role="returnvalues">
   &reftitle.returnvalues;
-  <para>
+  <simpara>
    &return.success;
-  </para>
+  </simpara>
+  <simpara>
+   Функция возвращает &false; и выдаёт ошибку уровня <constant>E_WARNING</constant>,
+   если тип потока <parameter>stream</parameter>, например сокет, не поддерживает
+   усечение.
+   При сбое усечения файла или канала функция без предупреждения
+   возвращает &false;.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="errors">
+  &reftitle.errors;
+  <simpara>
+   Функция выбрасывает ошибку <exceptionname>ValueError</exceptionname>,
+   если значение параметра <parameter>size</parameter> меньше <literal>0</literal>.
+  </simpara>
+ </refsect1>
+
+ <refsect1 role="changelog">
+  &reftitle.changelog;
+  <informaltable>
+   <tgroup cols="2">
+    <thead>
+     <row>
+      <entry>&Version;</entry>
+      <entry>&Description;</entry>
+     </row>
+    </thead>
+    <tbody>
+     <row>
+      <entry>8.0.0</entry>
+      <entry>
+       Функция теперь выбрасывает ошибку <exceptionname>ValueError</exceptionname>,
+       если значение параметра <parameter>size</parameter> меньше <literal>0</literal>;
+       раньше выдавалась ошибка уровня <constant>E_WARNING</constant> и возвращалось &false;.
+      </entry>
+     </row>
+    </tbody>
+   </tgroup>
+  </informaltable>
  </refsect1>
 
  <refsect1 role="examples">
   &reftitle.examples;
   <para>
    <example>
-    <title>Пример обрезания файла</title>
+    <title>Пример усечения файла</title>
     <programlisting role="php">
 <![CDATA[
 <?php
+
 $filename = 'lorem_ipsum.txt';
 
 $handle = fopen($filename, 'r+');
@@ -81,7 +121,7 @@ ftruncate($handle, rand(1, filesize($filename)));
 rewind($handle);
 echo fread($handle, filesize($filename));
 fclose($handle);
-?>
+
 ]]>
     </programlisting>
    </example>
@@ -92,7 +132,7 @@ fclose($handle);
   &reftitle.notes;
   <note>
    <para>
-    Файловый указатель <emphasis>не</emphasis> меняется.
+    После усечения позиция файлового указателя <emphasis>не изменяется</emphasis>.
    </para>
   </note>
  </refsect1>
